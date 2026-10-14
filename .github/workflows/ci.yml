@@ -28,7 +28,7 @@ jobs:
         run: ./mvnw -B -ntp verify
       - name: Test raporları
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-raporlari
           path: |
@@ -37,7 +37,7 @@ jobs:
             target/site/jacoco/
           retention-days: 14
       - name: Paket
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: seans-jar
           path: target/film-dizi-takip-*.jar
@@ -70,7 +70,7 @@ jobs:
         run: npx playwright test
       - name: Rapor
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-raporu
           path: e2e/playwright-report/
