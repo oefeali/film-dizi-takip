@@ -145,6 +145,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
+                    <!-- Boot'un yeniden paketlediği jar yerine sınıf dizini: testler BOOT-INF düzenine takılmaz -->
+                    <classesDirectory>${project.build.outputDirectory}</classesDirectory>
                     <argLine>@{argLine} -Dfile.encoding=UTF-8 -Duser.language=tr -Duser.country=TR</argLine>
                 </configuration>
                 <executions>
@@ -217,7 +219,9 @@
                                     <element>PACKAGE</element>
                                     <includes>
                                         <include>com.efeocakli.filmtakip.service</include>
-                                        <include>com.efeocakli.filmtakip.controller</include>
+                                        <include>com.efeocakli.filmtakip.web</include>
+                                        <include>com.efeocakli.filmtakip.api</include>
+                                        <include>com.efeocakli.filmtakip.domain</include>
                                     </includes>
                                     <limits>
                                         <limit>
