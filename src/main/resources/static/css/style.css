@@ -1,0 +1,383 @@
+/* ======================================================
+   Netflix tarzi koyu tema  (siyah + kirmizi)
+   ====================================================== */
+:root {
+    --nf-red:      #e50914;
+    --nf-red-dark: #b20710;
+    --nf-bg:       #141414;
+    --nf-surface:  #1f1f1f;
+    --nf-surface2: #2a2a2a;
+    --nf-text:     #ffffff;
+    --nf-muted:    #b3b3b3;
+}
+
+body {
+    background: var(--nf-bg);
+    color: var(--nf-text);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+}
+
+/* ── Navbar ── */
+.nf-navbar { background: #000 !important; border-bottom: 1px solid #222; }
+.nf-navbar .navbar-brand { color: var(--nf-red) !important; font-weight: 800; letter-spacing: 1px; }
+.nf-navbar .nav-link { color: #e5e5e5 !important; font-weight: 500; transition: color .2s; }
+.nf-navbar .nav-link:hover { color: var(--nf-red) !important; }
+
+/* ── Hero ── */
+.nf-hero {
+    background: linear-gradient(to top, var(--nf-bg) 0%, rgba(20,20,20,.4) 50%, rgba(20,20,20,.8) 100%),
+                linear-gradient(120deg, #3a0d0d 0%, #141414 60%);
+    border-radius: 10px;
+    padding: 3.5rem 2.5rem;
+    margin-bottom: 2rem;
+    border: 1px solid #2a2a2a;
+}
+.nf-hero p { color: var(--nf-muted); }
+
+/* ── Istatistik kartlari ── */
+.nf-stat {
+    background: var(--nf-surface);
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    transition: transform .2s, border-color .2s;
+}
+.nf-stat:hover { transform: translateY(-5px); border-color: var(--nf-red); }
+.nf-stat .stat-num { font-size: 3rem; font-weight: 800; color: var(--nf-red); }
+
+/* ── Genel kart / tablo ── */
+.nf-card { background: var(--nf-surface); border: 1px solid #2a2a2a; border-radius: 10px; color: var(--nf-text); }
+.table.nf-table {
+    color: var(--nf-text);
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: #1c1c1c;
+    --bs-table-striped-color: #fff;
+    --bs-table-hover-bg: #2a2a2a;
+    --bs-table-hover-color: #fff;
+}
+.nf-table thead { background: #000; color: var(--nf-red); }
+.form-control, .form-select {
+    background: var(--nf-surface2);
+    border: 1px solid #444;
+    color: #fff;
+}
+.form-control:focus, .form-select:focus {
+    background: var(--nf-surface2);
+    color: #fff;
+    border-color: var(--nf-red);
+    box-shadow: 0 0 0 .2rem rgba(229,9,20,.25);
+}
+.form-control::placeholder { color: #777; }
+.form-check-input { background-color: #333; border-color: #555; }
+.form-check-input:checked { background-color: var(--nf-red); border-color: var(--nf-red); }
+
+/* ── Kirmizi marka butonu ── */
+.btn-nf { background: var(--nf-red); border-color: var(--nf-red); color: #fff; font-weight: 600; }
+.btn-nf:hover { background: var(--nf-red-dark); border-color: var(--nf-red-dark); color: #fff; }
+
+/* ======================================================
+   POSTER KARTI  — saf absolute-positioning yaklaşımı
+   (display:flex kaldırıldı — tüm iç ögeler position:absolute)
+   ====================================================== */
+.poster-card {
+    position: relative;          /* flex YOK — her şey absolute */
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+.poster-card:hover {
+    transform: scale(1.06);
+    box-shadow: 0 14px 35px rgba(229,9,20,.5);
+    z-index: 5;
+}
+
+/* Kategori gradyan arkaplanlar */
+.cat-aksiyon    { background: linear-gradient(155deg, #6b0f0f 0%, #280000 45%, #0d0d0d 100%); }
+.cat-bilimkurgu { background: linear-gradient(155deg, #0d1f5c 0%, #060f30 45%, #02020a 100%); }
+.cat-drama      { background: linear-gradient(155deg, #3b0d6b 0%, #180330 45%, #080808 100%); }
+.cat-komedi     { background: linear-gradient(155deg, #6b4a00 0%, #3c2700 45%, #0a0800 100%); }
+.cat-korku      { background: linear-gradient(155deg, #0d3d0d 0%, #051505 45%, #000600 100%); }
+.cat-suc        { background: linear-gradient(155deg, #2a3340 0%, #10161f 45%, #06080c 100%); }
+.cat-gerilim    { background: linear-gradient(155deg, #5c2a0d 0%, #2e1405 45%, #0a0500 100%); }
+.cat-fantastik  { background: linear-gradient(155deg, #0d5c4f 0%, #063026 45%, #02100c 100%); }
+.cat-default    { background: linear-gradient(155deg, #2a2a2a 0%, #111 100%); }
+
+/* Gercek poster gorseli — gradyanin uzerine, bilgi katmanlarinin altina biner */
+.poster-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    display: block;
+}
+
+/* Sol kenar durum seridi */
+.poster-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 5px;
+    z-index: 4;
+    border-radius: 8px 0 0 8px;
+}
+.status-izlendi::before   { background: #28a745; }
+.status-izleniyor::before { background: #ffc107; }
+.status-izlenecek::before { background: #6c757d; }
+
+/* Orta: büyük faded tür ikonu — tam merkezde */
+.poster-genre-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 6rem;
+    opacity: .08;
+    pointer-events: none;
+    z-index: 1;
+    color: #fff;
+}
+
+/* Üst bilgi çubuğu — kart tepesine yapışık */
+.poster-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 8px 5px 10px;
+}
+.poster-cat-label {
+    font-size: .6rem;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: rgba(255,255,255,.65);
+    background: rgba(0,0,0,.5);
+    padding: 2px 7px;
+    border-radius: 3px;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55%;
+}
+.poster-top-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.poster-rating {
+    font-size: .72rem;
+    font-weight: 700;
+    color: #f5c518;
+    background: rgba(0,0,0,.65);
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+.poster-fav-icon {
+    font-size: .85rem;
+    line-height: 1;
+    transition: color .15s;
+}
+.poster-card.is-fav   .poster-fav-icon { color: var(--nf-red); }
+.poster-card:not(.is-fav) .poster-fav-icon { color: rgba(255,255,255,.22); }
+
+/* Alt bilgi şeridi — kart dibine yapışık */
+.poster-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 3;
+    padding: 8px 8px 7px 11px;
+    background: linear-gradient(to top, rgba(0,0,0,.96) 0%, rgba(0,0,0,.7) 55%, transparent 100%);
+}
+.poster-title {
+    font-size: .88rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: .3rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-shadow: 0 1px 5px rgba(0,0,0,.9);
+}
+.poster-meta {
+    font-size: .67rem;
+    color: rgba(255,255,255,.55);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.poster-status-badge {
+    font-size: .6rem;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+/* Hover karartma katmanı — tüm kartı örter */
+.poster-hover {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: rgba(0,0,0,.82);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0.6rem 0.5rem;
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+.poster-card:hover .poster-hover { opacity: 1; }
+/* Hover butonları: tam genişlik üst satır + ikon grubu alt satır */
+.poster-hover .ph-btn-full {
+    width: 100%;
+    font-size: .75rem;
+    padding: .28rem .5rem;
+    border-radius: 5px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    display: block;
+    background: none;
+}
+.poster-hover .ph-btn-full.detail   { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.2); }
+.poster-hover .ph-btn-full.toggle   { background: #0dcaf0; color: #000; }
+.poster-hover .ph-icon-row {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+}
+.poster-hover .ph-icon-row a {
+    flex: 1;
+    font-size: .72rem;
+    padding: .28rem 0;
+    text-align: center;
+    border-radius: 5px;
+    text-decoration: none;
+    color: #fff;
+}
+.poster-hover .ph-icon-row .fav-btn { background: rgba(220,53,69,.8); }
+.poster-hover .ph-icon-row .fav-btn.active { background: #dc3545; }
+.poster-hover .ph-icon-row .edit-btn { background: rgba(255,193,7,.85); color: #000; }
+.poster-hover .ph-icon-row .del-btn  { background: rgba(220,53,69,.6); }
+
+/* ======================================================
+   FILTRE PANELİ
+   ====================================================== */
+.filter-panel {
+    background: var(--nf-surface);
+    border: 1px solid #2d2d2d;
+    border-radius: 10px;
+    padding: 1.2rem 1rem;
+    position: sticky;
+    top: 1rem;
+}
+.filter-panel .fp-title {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--nf-muted);
+    margin-bottom: .4rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.filter-panel hr { border-color: #333; margin: .9rem 0; }
+.filter-panel .form-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .8px; color: var(--nf-muted); margin-bottom: .3rem; }
+
+/* Siralama buton grubu — Bootstrap .btn'den BAĞIMSIZ özel sınıf */
+.sort-group { display: flex; flex-direction: column; gap: 6px; }
+.sort-btn {
+    display: block;
+    width: 100%;
+    background: #252525;
+    border: 1px solid #555;
+    color: #ddd;
+    font-size: .78rem;
+    text-align: left;
+    padding: .38rem .75rem;
+    border-radius: 6px;
+    transition: all .15s;
+    cursor: pointer;
+    font-family: inherit;
+    outline: none;
+}
+.sort-btn:hover { background: #333; border-color: #777; color: #fff; }
+.sort-btn.active { background: var(--nf-red); border-color: var(--nf-red); color: #fff; }
+
+/* Filtre uygula / temizle — tam görünür stiller */
+.btn-filter-apply {
+    display: block; width: 100%; padding: .38rem;
+    background: var(--nf-red); border: 1px solid var(--nf-red);
+    color: #fff; font-size: .82rem; border-radius: 6px;
+    cursor: pointer; font-family: inherit; transition: background .15s;
+}
+.btn-filter-apply:hover { background: var(--nf-red-dark); }
+.btn-filter-clear {
+    display: block; width: 100%; padding: .38rem;
+    background: #2d2d2d; border: 1px solid #555;
+    color: #ccc; font-size: .82rem; border-radius: 6px;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+    text-align: center; text-decoration: none;
+}
+.btn-filter-clear:hover { background: #3a3a3a; color: #fff; border-color: #777; }
+
+/* Arama input ikonik stil */
+.search-wrapper { position: relative; }
+.search-wrapper .bi { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #777; font-size: .9rem; }
+.search-wrapper input { padding-left: 2rem; }
+
+/* Sonuc sayisi rozeti */
+.result-count {
+    font-size: .78rem;
+    color: var(--nf-muted);
+    background: #1f1f1f;
+    border: 1px solid #333;
+    border-radius: 20px;
+    padding: 3px 12px;
+}
+
+/* ======================================================
+   DETAY MODAL  — karanlik tema
+   ====================================================== */
+.modal-content.nf-modal {
+    background: #181818;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 12px;
+}
+.nf-modal .modal-header { border-bottom: 1px solid #2a2a2a; }
+.nf-modal .modal-footer { border-top: 1px solid #2a2a2a; }
+.nf-modal .btn-close { filter: invert(1) grayscale(1); }
+.modal-poster-bg {
+    position: relative;
+    height: 240px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+    margin-bottom: .8rem;
+    overflow: hidden;
+}
+.modal-poster-bg > .bi { opacity: .25; }
+.modal-poster-bg img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: rgba(0,0,0,.3);
+}
