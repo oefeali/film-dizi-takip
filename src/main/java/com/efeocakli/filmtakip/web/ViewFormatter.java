@@ -193,6 +193,43 @@ public class ViewFormatter {
         return new String(Character.toChars(trimmed.codePointAt(0))).toUpperCase(TurkishOrdering.TR);
     }
 
+    /**
+     * Kütüphane adresi: geçerli süzgeçler korunur, yalnızca dolu olanlar yazılır, sayfa değiştirilir
+     * (sayfalama bağlantıları için). Varsayılan değerler (sıralama "Yeni eklenen", görünüm "Afişler", 1. sayfa) yazılmaz.
+     */
+    public String libraryUrl(com.efeocakli.filmtakip.dto.LibraryFilter f, int page) {
+        org.springframework.web.util.UriComponentsBuilder b =
+                org.springframework.web.util.UriComponentsBuilder.fromPath("/media");
+        if (f.getType() != null) {
+            b.queryParam("type", f.getType().name());
+        }
+        if (f.getStatus() != null) {
+            b.queryParam("status", f.getStatus().name());
+        }
+        if (f.getCategory() != null) {
+            b.queryParam("category", f.getCategory());
+        }
+        if (f.getPlatform() != null) {
+            b.queryParam("platform", f.getPlatform().name());
+        }
+        if (f.isFav()) {
+            b.queryParam("fav", "true");
+        }
+        if (f.getQ() != null) {
+            b.queryParam("q", f.getQ());
+        }
+        if (f.getSort() != null && f.getSort() != com.efeocakli.filmtakip.dto.LibrarySort.YENI) {
+            b.queryParam("sort", f.getSort().name());
+        }
+        if (f.getView() != null && f.getView() != com.efeocakli.filmtakip.dto.LibraryView.GRID) {
+            b.queryParam("view", f.getView().name());
+        }
+        if (page > 1) {
+            b.queryParam("page", page);
+        }
+        return b.encode().build().toUriString();
+    }
+
     /** "Keanu Reeves, Michael Nyqvist" → liste (detay sayfasındaki oyuncu satırları). */
     public List<String> names(String csv) {
         if (csv == null || csv.isBlank()) {

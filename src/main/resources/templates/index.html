@@ -1,109 +1,124 @@
 <!DOCTYPE html>
-<!--/* Ana sayfa — Ecosystem Index: birden fazla keşif rafı. Ortalanmış hero ve eş istatistik kartları yok. */-->
+<!--/* Ana sayfa — Ecosystem Index: "Bu akşam" sahnesi + üç raf (her biri farklı yoğunlukta). Ortalanmış hero yok. */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout('Ana sayfa', 'home', ~{::main}, ~{::scripts})}">
 <head><title>Ana sayfa</title></head>
 <body>
 
-<main id="main" class="container home">
+<main id="main" class="home">
 
-    <header class="home__head reveal">
-        <div>
-            <h1 th:text="${@fmt.weekdayDate(today)}">Salı, 6 Ekim</h1>
-            <p class="lede" th:if="${stats.total > 0}">
-                <th:block th:if="${stats.watching > 0}"><strong th:text="${stats.watching}">2</strong> yapım devam ediyor, </th:block>
-                <strong th:text="${stats.toWatch}">14</strong> yapım sırada bekliyor.
+    <header class="container home__head reveal">
+        <div class="home__intro">
+            <h1 th:text="${@fmt.weekdayDate(today)}">Çarşamba, 14 Ekim</h1>
+            <p class="muted" th:if="${stats.total > 0}">
+                <th:block th:if="${stats.watching > 0}"><span class="num" th:text="${stats.watching}">8</span> yapım devam ediyor · </th:block>
+                <span class="num" th:text="${stats.toWatch}">33</span> yapım sırada
             </p>
-            <p class="lede" th:if="${stats.total == 0}">Kütüphanen henüz boş. İlk yapımı ekleyerek başla.</p>
         </div>
-        <button type="button" class="btn btn--ghost" data-open-pick th:if="${stats.toWatch > 0}">
+        <button type="button" class="btn btn--secondary" data-open-pick th:if="${stats.toWatch > 0}">
             <svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Bu akşam ne izlesem?</span>
         </button>
     </header>
 
     <!--/* Boş kütüphane */-->
-    <section class="empty reveal" th:if="${stats.total == 0}">
+    <section class="container empty reveal" th:if="${stats.total == 0}">
         <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-        <h2>Burada henüz bir şey yok.</h2>
+        <h2>Kütüphanen henüz boş.</h2>
         <p>Film ve dizileri ekledikçe devam ettiklerin, sıradakiler ve son izlediklerin burada raflanır.</p>
-        <a class="btn btn--primary" th:href="@{/media/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yapım ekle</span></a>
+        <a class="btn btn--primary" th:href="@{/media/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>İlk yapımı ekle</span></a>
     </section>
 
-    <!--/* 1 · Devam ediyorsun */-->
-    <section class="shelf reveal" aria-labelledby="h-resume" th:if="${stats.total > 0}">
-        <header class="shelf__head">
-            <h2 id="h-resume">Devam ediyorsun</h2>
-            <a class="link--arrow" th:href="@{/media(status=IZLENIYOR)}" th:if="${!#lists.isEmpty(continueWatching)}">
-                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+    <!--/* "Bu akşam" sahnesi: en son devam edilen yapım. Dizide sıradaki bölüm ve tek birincil eylem. */-->
+    <section class="stage spotlight reveal" th:if="${spotlight != null}" aria-labelledby="spotlight-title"
+             th:with="m=${spotlight}, next=${spotlight.series} ? ${spotlight.episodeMap.next()} : null"
+             th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
+             th:data-total="${m.episodesTotal}" th:data-watched="${m.watchedEpisodeCount}">
+        <img class="stage__backdrop" th:if="${m.backdropUrl != null}" th:src="${m.backdropUrl}" alt=""
+             loading="eager" decoding="async" referrerpolicy="no-referrer">
+        <div class="container spotlight__inner">
+            <a class="spotlight__poster" th:href="@{/media/{id}(id=${m.id})}" tabindex="-1" aria-hidden="true">
+                <span th:replace="~{fragments/cards :: frame(${m}, true)}"></span>
             </a>
+            <div class="spotlight__body">
+                <h2 id="spotlight-title" class="spotlight__title">
+                    <a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}">The Last of Us</a>
+                </h2>
+                <p class="spotlight__next" th:if="${next != null}">
+                    <span class="muted">Sıradaki</span>
+                    <span data-next-label th:text="${next.label()}">2. sezon, 3. bölüm</span>
+                </p>
+                <p class="spotlight__next" th:if="${next == null}">
+                    <span class="muted" th:text="${@fmt.meta(m, true)}">2023 · HBO Max</span>
+                </p>
+                <div class="spotlight__progress" th:if="${m.series and m.episodesTotal != null}">
+                    <span class="progress" role="img" th:aria-label="'İlerleme: ' + ${@fmt.episodes(m)}">
+                        <span class="progress__bar" th:data-p="${m.progressPercent}"></span>
+                    </span>
+                    <span class="num muted" data-episodes th:text="${@fmt.episodes(m)}">9/16 bölüm</span>
+                </div>
+                <div class="spotlight__actions">
+                    <button class="btn btn--primary" type="button" data-action="next-episode" th:if="${next != null}">
+                        <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+                        <span>İzledim · <span class="num" data-next th:text="${next.code()}">S2 · B3</span></span>
+                    </button>
+                    <button class="btn btn--primary" type="button" data-action="status" data-status="IZLENDI" th:if="${next == null}">
+                        <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>İzledim</span>
+                    </button>
+                    <a class="link-arrow" th:href="@{/media/{id}(id=${m.id})}"><span>Ayrıntı</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!--/* 1 · Devam ettiklerin (spotlight dışındakiler) */-->
+    <section class="container shelf reveal" aria-labelledby="h-resume" th:if="${!#lists.isEmpty(continueWatching)}">
+        <header class="section-head">
+            <h2 id="h-resume">Devam ettiklerin</h2>
+            <a class="link-arrow" th:href="@{/media(status=IZLENIYOR)}"><span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </header>
-        <ul class="resume-list" role="list" data-shelf="IZLENIYOR" th:unless="${#lists.isEmpty(continueWatching)}">
+        <ul class="rail rail--resume" role="list" data-shelf="IZLENIYOR">
             <th:block th:each="m : ${continueWatching}">
                 <li th:replace="~{fragments/cards :: resume(${m})}"></li>
             </th:block>
         </ul>
-        <p class="lede" th:if="${#lists.isEmpty(continueWatching)}">Şu an izlemekte olduğun bir yapım yok. Sıradakilerden birini başlat.</p>
     </section>
 
     <!--/* 2 · Sıradaki */-->
-    <section class="shelf reveal" aria-labelledby="h-next" th:if="${stats.total > 0}">
-        <header class="shelf__head">
+    <section class="container shelf reveal" aria-labelledby="h-next" th:if="${stats.total > 0}">
+        <header class="section-head">
             <h2 id="h-next">Sıradaki</h2>
-            <a class="link--arrow" th:href="@{/media(status=IZLENECEK)}" th:if="${!#lists.isEmpty(upNext)}">
-                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-            </a>
+            <a class="link-arrow" th:href="@{/media(status=IZLENECEK)}" th:if="${!#lists.isEmpty(upNext)}"><span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </header>
-        <ol class="rail" role="list" data-shelf="IZLENECEK" th:unless="${#lists.isEmpty(upNext)}">
+        <ul class="rail" role="list" data-shelf="IZLENECEK" th:unless="${#lists.isEmpty(upNext)}">
             <th:block th:each="m : ${upNext}">
-                <li th:replace="~{fragments/cards :: poster(${m}, ${null}, ${false})}"></li>
+                <li th:replace="~{fragments/cards :: poster(${m}, 'queue', ${today})}"></li>
             </th:block>
-        </ol>
-        <p class="lede" th:if="${#lists.isEmpty(upNext)}">İzleme listen boş. İzlemek istediğin bir yapım eklersen burada beklemeye başlar.</p>
+        </ul>
+        <p class="muted" th:if="${#lists.isEmpty(upNext)}">İzleme listen boş. İzlemek istediğin bir yapımı eklersen burada beklemeye başlar.</p>
     </section>
 
-    <!--/* 3 · Son izlenenler */-->
-    <section class="shelf reveal" aria-labelledby="h-recent" th:if="${stats.total > 0}">
-        <header class="shelf__head">
-            <h2 id="h-recent">Son izlenenler</h2>
-            <a class="link--arrow" th:href="@{/media(status=IZLENDI,sort=IZLEME)}" th:if="${!#lists.isEmpty(recentlyWatched)}">
-                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-            </a>
+    <!--/* 3 · Son izlenenler — daha yoğun "günlük" rafı */-->
+    <section class="container shelf reveal" aria-labelledby="h-recent" th:if="${!#lists.isEmpty(recentlyWatched)}">
+        <header class="section-head">
+            <h2 id="h-recent">Son izlediklerin</h2>
+            <a class="link-arrow" th:href="@{/media(status=IZLENDI,sort=IZLEME)}"><span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </header>
-        <ol class="rail" role="list" data-shelf="IZLENDI" th:unless="${#lists.isEmpty(recentlyWatched)}">
+        <ul class="rail rail--diary" role="list" data-shelf="IZLENDI">
             <th:block th:each="m : ${recentlyWatched}">
-                <li th:replace="~{fragments/cards :: poster(${m}, ${null}, ${true})}"></li>
+                <li th:replace="~{fragments/cards :: poster(${m}, 'diary', ${today})}"></li>
             </th:block>
-        </ol>
-        <p class="lede" th:if="${#lists.isEmpty(recentlyWatched)}">Henüz izlediğin bir yapım yok.</p>
+        </ul>
     </section>
 
-    <!--/* 4 · Kütüphane özeti: eşit olmayan genişlikte tek şerit (gerçek veriden) */-->
-    <section class="strip reveal" aria-label="Kütüphane özeti" th:if="${stats.total > 0}">
-        <div class="strip__item">
-            <span class="strip__value" th:text="${@fmt.number(stats.total)}">101</span>
-            <span class="strip__label">yapım</span>
-        </div>
-        <div class="strip__item">
-            <span class="strip__value" th:text="${@fmt.number(stats.watched)}">53</span>
-            <span class="strip__label">izlendi</span>
-        </div>
-        <div class="strip__item" th:if="${stats.watchedMinutes > 0}">
-            <span class="strip__value" th:text="${@fmt.number(stats.watchedHours())}">412</span>
-            <span class="strip__label">saat izlendi</span>
-        </div>
-        <div class="strip__item" th:if="${stats.averageRating != null}">
-            <span class="strip__value" th:text="${@fmt.decimal(stats.averageRating)}">8,4</span>
-            <span class="strip__label">ortalama puan</span>
-        </div>
-        <a class="link--arrow strip__more" th:href="@{/stats}">
-            <span>İstatistikler</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-        </a>
-    </section>
+    <!--/* Kapanış: tek cümlelik özet (rakamların dev hali İstatistikler sayfasında) */-->
+    <p class="container home__summary reveal" th:if="${stats.watched > 0}">
+        Bu yıl <strong class="num" th:text="${stats.watchedThisYear}">42</strong> yapım bitirdin;
+        ekran başında toplam <strong class="num" th:text="${@fmt.number(stats.watchedHours())}">1.776</strong> saat.
+        <a class="link-arrow" th:href="@{/stats}"><span>İstatistikler</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </p>
 </main>
 
-<th:block th:fragment="scripts">
-    <script th:src="@{/js/actions.js}" defer></script>
-</th:block>
+<th:block th:fragment="scripts"></th:block>
 
 </body>
 </html>
