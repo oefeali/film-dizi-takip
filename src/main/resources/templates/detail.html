@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!--/* Yapım sayfası — Split Studio: solda yapışkan afiş, sağda tipografik ayrıntı ve "Senin kaydın". */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${media.title}, 'library', ~{::main}, ~{::scripts})}">
+<head><title>Yapım</title></head>
+<body>
+
+<main id="main" class="container detail" th:attr="data-id=${media.id}, data-status=${media.watchStatus.name()}, data-series=${media.series}, data-title=${media.title}">
+
+    <nav class="crumbs reveal" aria-label="Konum">
+        <a th:href="@{/media}"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Kütüphane</span></a>
+        <span aria-hidden="true">/</span>
+        <a th:href="${media.series} ? @{/media/series} : @{/media/films}" th:text="${media.type.pluralLabel}">Filmler</a>
+    </nav>
+
+    <div class="detail__grid">
+
+        <aside class="detail__poster reveal" aria-label="Afiş">
+            <div class="poster">
+                <span th:replace="~{fragments/cards :: frame(${media})}"></span>
+            </div>
+        </aside>
+
+        <div class="detail__body">
+
+            <header class="reveal">
+                <h1 class="detail__title" th:text="${media.title}">Başlık</h1>
+                <ul class="detail__facts" role="list">
+                    <li th:if="${media.category != null}"><a th:href="@{/media(category=${media.category.id})}" th:text="${media.category.name}">Gerilim</a></li>
+                    <li th:if="${media.releaseYear != null}" th:text="${media.releaseYear}">2010</li>
+                    <li th:if="${!#strings.isEmpty(@fmt.runtime(media.runtimeMinutes))}">
+                        <span th:text="${@fmt.runtime(media.runtimeMinutes)}">2 sa 28 dk</span><span th:if="${media.series}"> / bölüm</span>
+                    </li>
+                    <li th:text="${media.type.label}">Film</li>
+                    <li th:if="${media.series and media.seasons != null}" th:text="${@fmt.seasons(media.seasons)}">3 sezon</li>
+                    <li th:text="${media.platform.label}">Netflix</li>
+                </ul>
+            </header>
+
+            <dl class="credits reveal" th:if="${media.director != null or media.castMembers != null}">
+                <div th:if="${media.director != null}">
+                    <dt th:text="${media.type.creditLabel}">Yönetmen</dt>
+                    <dd th:text="${media.director}">Christopher Nolan</dd>
+                </div>
+                <div th:if="${media.castMembers != null}">
+                    <dt>Oyuncular</dt>
+                    <dd th:text="${media.castMembers}">Leonardo DiCaprio, …</dd>
+                </div>
+            </dl>
+
+            <p class="detail__synopsis reveal" th:if="${media.description != null}" th:text="${media.description}">Özet</p>
+
+            <!--/* ───────── Senin kaydın ───────── */-->
+            <section class="record reveal" aria-labelledby="record-h">
+                <h2 id="record-h">Senin kaydın</h2>
+
+                <div class="record__rows">
+
+                    <div class="record__row">
+                        <span class="record__label" id="lbl-status">Durum</span>
+                        <div class="record__value">
+                            <fieldset class="seg" aria-labelledby="lbl-status" id="status-seg">
+                                <legend class="visually-hidden">Durum</legend>
+                                <label class="seg__item" th:each="s : ${statuses}">
+                                    <input type="radio" name="status" th:value="${s.name()}" th:checked="${media.watchStatus == s}">
+                                    <span>
+                                        <svg class="icon status-glyph" aria-hidden="true" th:attr="data-status=${s.name()}"><use th:href="${s.name() == 'IZLENDI'} ? '#i-status-done' : (${s.name() == 'IZLENIYOR'} ? '#i-status-doing' : '#i-status-todo')"/></svg>
+                                        <span th:text="${s.label}">İzlenecek</span>
+                                    </span>
+                                </label>
+                            </fieldset>
+                        </div>
+                    </div>
+
+                    <div class="record__row" th:if="${media.series}">
+                        <span class="record__label" id="lbl-progress">Bölümler</span>
+                        <div class="record__value">
+                            <div class="progress" aria-labelledby="lbl-progress">
+                                <div class="progress__head">
+                                    <span id="progress-text" th:text="${@fmt.episodes(media)}">14/26 bölüm</span>
+                                    <output id="progress-percent" th:if="${media.episodesTotal != null}" th:text="'%' + ${media.progressPercent}">%54</output>
+                                </div>
+                                <meter class="meter meter--accent" id="progress-meter" min="0"
+                                       th:max="${media.episodesTotal != null} ? ${media.episodesTotal} : ${media.watchedEpisodeCount + 1}"
+                                       th:value="${media.watchedEpisodeCount}" aria-label="Bölüm ilerlemesi"></meter>
+                                <div class="progress__actions">
+                                    <button class="btn btn--ghost btn--sm" type="button" data-action="episode" data-delta="-1">
+                                        <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg><span>1 bölüm</span>
+                                    </button>
+                                    <button class="btn btn--primary btn--sm" type="button" data-action="episode" data-delta="1">
+                                        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>1 bölüm</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="record__row">
+                        <span class="record__label" id="lbl-rating">Puan</span>
+                        <div class="record__value">
+                            <div class="ruler ruler--input" role="radiogroup" aria-labelledby="lbl-rating" id="rating-ruler">
+                                <th:block th:each="n : ${#numbers.sequence(1, 10)}">
+                                    <input type="radio" name="rating" th:id="'rate-' + ${n}" th:value="${n}" th:checked="${media.rating != null and media.rating == n}">
+                                    <label class="ruler__hit" th:for="'rate-' + ${n}">
+                                        <span class="ruler__tick"></span>
+                                        <span class="visually-hidden" th:text="${n} + ' / 10'">1 / 10</span>
+                                    </label>
+                                </th:block>
+                            </div>
+                            <output class="rating-readout" id="rating-readout" th:text="${media.rating != null} ? ${media.rating} + ' / 10' : '—'">—</output>
+                            <button class="btn btn--quiet btn--sm" type="button" id="rating-clear" th:hidden="${media.rating == null}">Puanı kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="record__row">
+                        <label class="record__label" for="watched-on">İzleme tarihi</label>
+                        <div class="record__value">
+                            <input class="input input--auto" type="date" id="watched-on" name="watchedOn"
+                                   th:value="${media.watchedOn}" th:disabled="${media.watchStatus.name() != 'IZLENDI'}"
+                                   th:max="${today}" aria-describedby="watched-on-help">
+                            <span class="field__help" id="watched-on-help" th:text="${media.watchStatus.name() == 'IZLENDI'} ? 'Gelecek bir tarih seçilemez.' : 'Yalnızca “İzlendi” durumundaki yapımlar için.'">Yalnızca izlenenler için.</span>
+                        </div>
+                    </div>
+
+                    <div class="record__row">
+                        <span class="record__label" id="lbl-fav">Favori</span>
+                        <div class="record__value">
+                            <button class="btn btn--ghost btn--sm" type="button" id="fav-toggle" data-action="favorite" th:attr="aria-pressed=${media.favorite}" aria-labelledby="lbl-fav fav-text">
+                                <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>
+                                <span id="fav-text" th:text="${media.favorite} ? 'Favorilerde' : 'Favorilere ekle'">Favorilere ekle</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="record__row">
+                        <label class="record__label" for="notes">Notun</label>
+                        <div class="record__value">
+                            <div class="field field--fill">
+                                <textarea class="textarea" id="notes" name="notes" maxlength="2000" rows="4"
+                                          placeholder="Bu yapım hakkında aklında kalanlar" aria-describedby="notes-status"
+                                          th:text="${media.notes}"></textarea>
+                                <p class="record__saved" id="notes-status" role="status" aria-live="polite">Yazdıkların kendiliğinden kaydedilir.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="detail__actions reveal">
+                <a class="btn btn--ghost" th:href="@{/media/edit/{id}(id=${media.id})}">
+                    <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Düzenle</span>
+                </a>
+                <form th:action="@{/media/{id}/delete(id=${media.id})}" method="post" id="delete-form">
+                    <button class="btn btn--quiet btn--danger" type="submit" id="delete-btn">
+                        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Sil</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!--/* Benzer yapımlar: aynı türden */-->
+    <section class="shelf" aria-labelledby="h-similar" th:if="${!#lists.isEmpty(similar)}">
+        <header class="shelf__head"><h2 id="h-similar">Aynı türden</h2></header>
+        <ol class="rail" role="list">
+            <th:block th:each="m : ${similar}">
+                <li th:replace="~{fragments/cards :: poster(${m}, ${null}, ${false})}"></li>
+            </th:block>
+        </ol>
+    </section>
+</main>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/actions.js}" defer></script>
+    <script th:src="@{/js/detail.js}" defer></script>
+</th:block>
+
+</body>
+</html>

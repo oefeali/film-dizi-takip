@@ -1,35 +1,38 @@
 package com.efeocakli.filmtakip.controller;
 
-import com.efeocakli.filmtakip.enums.MediaType;
-import com.efeocakli.filmtakip.service.CategoryService;
 import com.efeocakli.filmtakip.service.MediaService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.efeocakli.filmtakip.service.StatsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.time.Clock;
+import java.time.LocalDate;
+
 /**
- * Ana sayfa (Dashboard) controller'i.
- * Anasayfadaki kartlarda gosterilecek toplam kategori ve toplam film/dizi
- * sayilarini servis katmanindan dinamik olarak hesaplayip view'a gonderir.
+ * Ana sayfa. Birden fazla "keşif rafı" gösterir: devam ettiklerim, sıradakiler, son izlenenler.
+ * Raflar gerçek veriden gelir; veri yoksa şablon boş durum gösterir.
  */
 @Controller
 public class DashboardController {
 
-    private final CategoryService categoryService;
     private final MediaService mediaService;
+    private final StatsService statsService;
+    private final Clock clock;
 
-    @Autowired
-    public DashboardController(CategoryService categoryService, MediaService mediaService) {
-        this.categoryService = categoryService;
+    public DashboardController(MediaService mediaService, StatsService statsService, Clock clock) {
         this.mediaService = mediaService;
+        this.statsService = statsService;
+        this.clock = clock;
     }
 
     @GetMapping("/")
-    public String dashboard(Model model) {
-        model.addAttribute("categoryCount", categoryService.count());
-        model.addAttribute("filmCount",   mediaService.findByType(MediaType.FILM, null, null, null, false, "id").size());
-        model.addAttribute("seriesCount", mediaService.findByType(MediaType.DIZI, null, null, null, false, "id").size());
+    public String home(Model model) {
+        model.addAttribute("today", LocalDate.now(clock));
+        model.addAttribute("continueWatching", mediaService.continueWatching(6));
+        model.addAttribute("upNext", mediaService.upNext(12));
+        model.addAttribute("recentlyWatched", mediaService.recentlyWatched(12));
+        model.addAttribute("stats", statsService.compute());
         return "index";
     }
 }

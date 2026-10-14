@@ -2,39 +2,40 @@ package com.efeocakli.filmtakip.repository;
 
 import com.efeocakli.filmtakip.entity.Media;
 import com.efeocakli.filmtakip.enums.MediaType;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Media icin veri erisim katmani.
- *
- * Not: Entity'deki alan adi 'type' oldugundan, istenen 'findByMediaType' /
- * 'findByMediaTypeAndCategoryId' metot adlarini korumak icin turetilmis sorgu
- * yerine acik JPQL (@Query) kullanildi. Boylece sablonlardaki *{type} baglantisi
- * bozulmadan, beklenen metot isimleri saglandi.
+ * Yapımlar için veri erişim katmanı.
+ * Tür (category) ilişkisi LAZY olduğu için, görünümde kullanılacak her sorguda EntityGraph ile birlikte yüklenir
+ * ("open-in-view" kapalı; şablonda gizli sorgu çalışmaz).
  */
 @Repository
-public interface MediaRepository extends JpaRepository<Media, Long> {
+public interface MediaRepository extends JpaRepository<Media, Long>, JpaSpecificationExecutor<Media> {
 
-    /** Belirli bir kategoriye ait tum medyalar (turetilmis sorgu). */
-    List<Media> findByCategoryId(Long categoryId);
+    /** Süzgeç (Specification) + tür bilgisiyle birlikte yükleme. */
+    @Override
+    @EntityGraph(attributePaths = "category")
+    List<Media> findAll(Specification<Media> spec, Sort sort);
 
-    /** Ture (FILM / DIZI) gore filtreleme. */
-    @Query("SELECT m FROM Media m WHERE m.type = :mediaType")
-    List<Media> findByMediaType(@Param("mediaType") MediaType mediaType);
+    @Override
+    @EntityGraph(attributePaths = "category")
+    List<Media> findAll();
 
-    /** Hem ture hem kategoriye gore birlesik filtreleme. */
-    @Query("SELECT m FROM Media m WHERE m.type = :mediaType AND m.category.id = :categoryId")
-    List<Media> findByMediaTypeAndCategoryId(@Param("mediaType") MediaType mediaType,
-                                             @Param("categoryId") Long categoryId);
+    /** Tek yapımı türüyle birlikte getirir (detay ve düzenleme sayfaları). */
+    @EntityGraph(attributePaths = "category")
+    Optional<Media> findWithCategoryById(Long id);
 
-    /** Baslik arama (buyuk/kucuk harf duyarsiz) + tur filtresi. */
-    List<Media> findByTitleContainingIgnoreCaseAndType(String title, MediaType type);
+    /** Bir türdeki yapım sayısı (türü silmeden önce kontrol için). */
+    long countByCategoryId(Long categoryId);
 
-    /** Baslik arama + tur + kategori uclu filtre. */
-    List<Media> findByTitleContainingIgnoreCaseAndTypeAndCategoryId(String title, MediaType type, Long categoryId);
+    /** Başlık + tür çifti ile kayıt arar (örnek verinin mevcut veritabanını zenginleştirmesi için). */
+    Optional<Media> findFirstByTitleIgnoreCaseAndType(String title, MediaType type);
 }

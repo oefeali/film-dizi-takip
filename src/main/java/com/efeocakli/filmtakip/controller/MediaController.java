@@ -1,5 +1,8 @@
 package com.efeocakli.filmtakip.controller;
 
+import com.efeocakli.filmtakip.dto.LibraryFilter;
+import com.efeocakli.filmtakip.dto.LibrarySort;
+import com.efeocakli.filmtakip.dto.MediaForm;
 import com.efeocakli.filmtakip.entity.Media;
 import com.efeocakli.filmtakip.enums.MediaType;
 import com.efeocakli.filmtakip.enums.Platform;
@@ -7,7 +10,6 @@ import com.efeocakli.filmtakip.enums.WatchStatus;
 import com.efeocakli.filmtakip.service.CategoryService;
 import com.efeocakli.filmtakip.service.MediaService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -17,10 +19,20 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.Clock;
+import java.time.LocalDate;
 
 /**
- * Film/Diziler icin tam CRUD controller'i.
- * Filmleme, arama, favori ve durum degistirme islemlerini yonetir.
+ * Yapım sayfaları: kütüphane (liste), yapım (detay), ekle/düzenle formu ve silme.
+ * <ul>
+ *   <li>{@code GET /media}, {@code /media/films}, {@code /media/series} — süzgeçli kütüphane (son ikisi türü önceden seçer)</li>
+ *   <li>{@code GET /media/{id}} — detay sayfası</li>
+ *   <li>{@code GET /media/new}, {@code /media/edit/{id}}, {@code POST /media/save} — form akışı (JavaScript olmadan da çalışır)</li>
+ *   <li>{@code POST /media/{id}/delete} — silme (JavaScript açıkken "Geri al" ile ertelenmiş silme kullanılır)</li>
+ * </ul>
+ * Değiştiren tüm işlemler POST'tur; GET ile veri değişmez.
  */
 @Controller
 @RequestMapping("/media")
@@ -28,124 +40,101 @@ public class MediaController {
 
     private final MediaService mediaService;
     private final CategoryService categoryService;
+    private final Clock clock;
 
-    @Autowired
-    public MediaController(MediaService mediaService, CategoryService categoryService) {
+    public MediaController(MediaService mediaService, CategoryService categoryService, Clock clock) {
         this.mediaService = mediaService;
         this.categoryService = categoryService;
+        this.clock = clock;
     }
 
-    // READ - Tum medyalar
+    // ───────────────────────── Kütüphane ─────────────────────────
+
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("mediaList", mediaService.findAll());
-        return "media";
+    public String library(@ModelAttribute("filter") LibraryFilter filter, BindingResult ignored, Model model) {
+        return renderLibrary(filter, model);
     }
 
-    // READ - Sadece FILMLER (filtre + arama + siralama)
     @GetMapping("/films")
-    public String films(@RequestParam(value = "categoryId", required = false) Long categoryId,
-                        @RequestParam(value = "q", required = false) String keyword,
-                        @RequestParam(value = "status", required = false) String statusStr,
-                        @RequestParam(value = "fav", defaultValue = "false") boolean favOnly,
-                        @RequestParam(value = "sort", defaultValue = "id") String sortBy,
-                        Model model) {
-        model.addAttribute("mediaList",
-                mediaService.findByType(MediaType.FILM, categoryId, keyword, statusStr, favOnly, sortBy));
-        addListAttributes(model, categoryId, keyword, statusStr, favOnly, sortBy);
-        return "films";
+    public String films(@ModelAttribute("filter") LibraryFilter filter, BindingResult ignored, Model model) {
+        filter.setType(MediaType.FILM);
+        return renderLibrary(filter, model);
     }
 
-    // READ - Sadece DIZILER (filtre + arama + siralama)
     @GetMapping("/series")
-    public String series(@RequestParam(value = "categoryId", required = false) Long categoryId,
-                         @RequestParam(value = "q", required = false) String keyword,
-                         @RequestParam(value = "status", required = false) String statusStr,
-                         @RequestParam(value = "fav", defaultValue = "false") boolean favOnly,
-                         @RequestParam(value = "sort", defaultValue = "id") String sortBy,
-                         Model model) {
-        model.addAttribute("mediaList",
-                mediaService.findByType(MediaType.DIZI, categoryId, keyword, statusStr, favOnly, sortBy));
-        addListAttributes(model, categoryId, keyword, statusStr, favOnly, sortBy);
-        return "series";
+    public String series(@ModelAttribute("filter") LibraryFilter filter, BindingResult ignored, Model model) {
+        filter.setType(MediaType.DIZI);
+        return renderLibrary(filter, model);
     }
 
-    // UPDATE - Hizli durum degistirme (IZLENECEK -> IZLENIYOR -> IZLENDI -> ...)
-    @GetMapping("/toggle-status/{id}")
-    public String toggleStatus(@PathVariable Long id,
-                               @RequestParam(value = "from", defaultValue = "films") String from) {
-        mediaService.toggleStatus(id);
-        return "redirect:/media/" + from;
+    private String renderLibrary(LibraryFilter filter, Model model) {
+        model.addAttribute("result", mediaService.search(filter));
+        model.addAttribute("categories", categoryService.findAll());
+        model.addAttribute("platforms", Platform.values());
+        model.addAttribute("statuses", WatchStatus.values());
+        model.addAttribute("types", MediaType.values());
+        model.addAttribute("sorts", LibrarySort.values());
+        return "library";
     }
 
-    // UPDATE - Favori ekleme/kaldirma
-    @GetMapping("/toggle-favorite/{id}")
-    public String toggleFavorite(@PathVariable Long id,
-                                 @RequestParam(value = "from", defaultValue = "films") String from) {
-        mediaService.toggleFavorite(id);
-        return "redirect:/media/" + from;
+    // ───────────────────────── Detay ─────────────────────────
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        Media media = mediaService.get(id);
+        model.addAttribute("media", media);
+        model.addAttribute("similar", mediaService.similarTo(media, 6));
+        model.addAttribute("statuses", WatchStatus.values());
+        model.addAttribute("today", LocalDate.now(clock));
+        return "detail";
     }
 
-    // CREATE - Yeni kayit formu
+    // ───────────────────────── Form ─────────────────────────
+
     @GetMapping("/new")
-    public String createForm(Model model) {
-        model.addAttribute("media", new Media());
+    public String createForm(@RequestParam(value = "type", required = false) String type, Model model) {
+        MediaForm form = new MediaForm();
+        MediaType preset = MediaType.parse(type);   // geçersiz değer sessizce yok sayılır
+        if (preset != null) {
+            form.setType(preset);
+        }
+        model.addAttribute("form", form);
         addFormAttributes(model);
         return "media-form";
     }
 
-    // UPDATE - Duzenleme formu
     @GetMapping("/edit/{id}")
     public String editForm(@PathVariable Long id, Model model) {
-        model.addAttribute("media", mediaService.findById(id));
+        model.addAttribute("form", MediaForm.from(mediaService.get(id)));
         addFormAttributes(model);
         return "media-form";
     }
 
-    // CREATE / UPDATE - Kaydetme
     @PostMapping("/save")
-    public String save(@Valid @ModelAttribute("media") Media media,
-                       BindingResult result,
-                       @RequestParam(value = "categoryId", required = false) Long categoryId,
-                       Model model) {
-        boolean categoryMissing = (categoryId == null);
-        if (categoryMissing) {
-            model.addAttribute("categoryError", "Lutfen bir kategori seciniz.");
-        }
-        if (result.hasErrors() || categoryMissing) {
+    public String save(@Valid @ModelAttribute("form") MediaForm form, BindingResult result, Model model) {
+        if (result.hasErrors()) {
             addFormAttributes(model);
             return "media-form";
         }
-        media.setCategory(categoryService.findById(categoryId));
-        mediaService.save(media);
-        return "redirect:/media/films";
+        Media saved = mediaService.save(form);
+        return "redirect:/media/" + saved.getId();
     }
 
-    // DELETE - Silme
-    @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id,
-                         @RequestParam(value = "from", defaultValue = "films") String from) {
-        mediaService.deleteById(id);
-        return "redirect:/media/" + from;
-    }
-
-    /** Listeleme sayfalarinin ortak model attribute'lari. */
-    private void addListAttributes(Model model, Long categoryId, String keyword,
-                                    String statusStr, boolean favOnly, String sortBy) {
-        model.addAttribute("categories", categoryService.findAll());
-        model.addAttribute("watchStatuses", WatchStatus.values());
-        model.addAttribute("selectedCategoryId", categoryId);
-        model.addAttribute("keyword", keyword);
-        model.addAttribute("selectedStatus", statusStr);
-        model.addAttribute("favOnly", favOnly);
-        model.addAttribute("sortBy", sortBy);
-    }
-
-    /** Form sayfasinin ihtiyac duydugu acilir liste verilerini modele ekler. */
     private void addFormAttributes(Model model) {
         model.addAttribute("categories", categoryService.findAll());
-        model.addAttribute("mediaTypes", MediaType.values());
+        model.addAttribute("types", MediaType.values());
         model.addAttribute("platforms", Platform.values());
-        model.addAttribute("watchStatuses", WatchStatus.values());
+        model.addAttribute("statuses", WatchStatus.values());
+        model.addAttribute("today", LocalDate.now(clock));
+    }
+
+    // ───────────────────────── Silme ─────────────────────────
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes redirect) {
+        Media media = mediaService.get(id);
+        mediaService.delete(id);
+        redirect.addFlashAttribute("notice", "“" + media.getTitle() + "” kütüphaneden silindi.");
+        return "redirect:/media";
     }
 }

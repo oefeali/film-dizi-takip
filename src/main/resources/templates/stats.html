@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!--/* İstatistikler — Stat-Led: dev rakam (toplam izleme süresi), ardından onu destekleyen dağılımlar. Tüm sayılar gerçek veriden. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('İstatistikler', 'stats', ~{::main}, ~{::scripts})}">
+<head><title>İstatistikler</title></head>
+<body>
+
+<main id="main" class="container stats">
+
+    <header class="stats__hero reveal">
+        <h1 class="stats__title">İstatistikler</h1>
+
+        <th:block th:if="${!stats.empty}">
+            <p class="stat-number" th:attr="aria-label='Toplam izleme süresi: ' + ${stats.watchedHours()} + ' saat'">
+                <span id="stat-hours" th:attr="data-count-to=${stats.watchedHours()}" th:text="${@fmt.number(stats.watchedHours())}">412</span>
+                <small>saat</small>
+            </p>
+            <p class="lede">
+                <th:block th:if="${stats.watchedMinutes > 0}">Ekran başında yaklaşık <strong th:text="${@fmt.span(stats.watchedMinutes)}">17 gün</strong> geçirdin. </th:block>
+                <strong th:text="${stats.watched}">53</strong> yapımı izledin<th:block th:if="${stats.watching > 0}">, <strong th:text="${stats.watching}">5</strong> yapım devam ediyor</th:block>,
+                <strong th:text="${stats.toWatch}">30</strong> yapım sırada.
+                <th:block th:if="${stats.watchedThisYear > 0}"> Bu yıl <strong th:text="${stats.watchedThisYear}">40</strong> yapımı bitirdin.</th:block>
+            </p>
+        </th:block>
+    </header>
+
+    <section class="empty reveal" th:if="${stats.empty}">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
+        <h2>Henüz hesaplanacak bir şey yok.</h2>
+        <p>İstatistikler, izlediğin yapımların süresinden ve puanlarından hesaplanır. Önce birkaç yapım ekle.</p>
+        <a class="btn btn--primary" th:href="@{/media/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yapım ekle</span></a>
+    </section>
+
+    <div class="stats__grid reveal" th:if="${!stats.empty}">
+
+        <div class="stats__col">
+
+            <!--/* Puan dağılımı: 10 sütun, SVG (satır içi stil yok) */-->
+            <section class="stats__block" aria-labelledby="h-rating" th:if="${stats.ratedCount > 0}">
+                <h2 id="h-rating">Puan dağılımı</h2>
+                <p>
+                    <strong th:text="${stats.ratedCount}">70</strong> puanlı yapım, ortalama
+                    <strong th:text="${@fmt.decimal(stats.averageRating)}">8,4</strong> / 10.
+                </p>
+                <div class="hist__values" aria-hidden="true">
+                    <span th:each="v : ${stats.ratingHistogram}" th:text="${v > 0} ? ${v} : ''">3</span>
+                </div>
+                <svg class="hist" viewBox="0 0 100 40" preserveAspectRatio="none" role="img"
+                     th:attr="aria-label='Puanlara göre yapım sayısı (1’den 10’a): ' + ${stats.histogramSummary()}">
+                    <th:block th:each="v, st : ${stats.ratingHistogram}">
+                        <rect th:if="${v > 0}" class="hist__bar" th:classappend="${v == stats.histogramMax()} ? 'hist__bar--peak'"
+                              th:attr="x=${st.index * 10 + 1.5}, y=${39 - (v * 36.0 / stats.histogramMax())}, width=7, height=${v * 36.0 / stats.histogramMax()}"/>
+                    </th:block>
+                    <line class="hist__base" x1="0" y1="39" x2="100" y2="39"/>
+                </svg>
+                <div class="hist__labels" aria-hidden="true">
+                    <span th:each="n : ${#numbers.sequence(1, 10)}" th:text="${n}">1</span>
+                </div>
+            </section>
+
+            <section class="stats__block" aria-labelledby="h-decade" th:if="${!#lists.isEmpty(stats.byDecade)}">
+                <h2 id="h-decade">Yıllara göre</h2>
+                <ul class="bars" role="list" th:with="max=${T(com.efeocakli.filmtakip.dto.LibraryStats).maxCount(stats.byDecade)}">
+                    <li th:each="b : ${stats.byDecade}">
+                        <span th:text="${b.label()}">1990’lar</span>
+                        <span class="bars__count"><span th:text="${b.watched()}">3</span>/<span th:text="${b.count()}">5</span></span>
+                        <meter class="meter" min="0" th:max="${max}" th:value="${b.count()}"
+                               th:attr="aria-label=${b.label()} + ': ' + ${b.count()} + ' yapım, ' + ${b.watched()} + ' izlendi'"></meter>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="stats__block" aria-labelledby="h-top" th:if="${!#lists.isEmpty(stats.topRated)}">
+                <h2 id="h-top">En yüksek puanlılar</h2>
+                <ol class="toplist" role="list">
+                    <li th:each="m, st : ${stats.topRated}">
+                        <span class="toplist__rank" th:text="${st.count}">1</span>
+                        <a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}">Başlık</a>
+                        <span class="score"><b th:text="${m.rating}">10</b><small>/10</small></span>
+                    </li>
+                </ol>
+            </section>
+        </div>
+
+        <div class="stats__col">
+
+            <section class="stats__block" aria-labelledby="h-cat">
+                <h2 id="h-cat">Türlere göre</h2>
+                <p>Rakamlar: izlenen / toplam.</p>
+                <ul class="bars" role="list" th:with="max=${T(com.efeocakli.filmtakip.dto.LibraryStats).maxCount(stats.byCategory)}">
+                    <li th:each="b : ${stats.byCategory}">
+                        <span th:text="${b.label()}">Aksiyon</span>
+                        <span class="bars__count"><span th:text="${b.watched()}">7</span>/<span th:text="${b.count()}">11</span></span>
+                        <meter class="meter" min="0" th:max="${max}" th:value="${b.count()}"
+                               th:attr="aria-label=${b.label()} + ': ' + ${b.count()} + ' yapım, ' + ${b.watched()} + ' izlendi'"></meter>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="stats__block" aria-labelledby="h-plat">
+                <h2 id="h-plat">Platformlara göre</h2>
+                <ul class="bars" role="list" th:with="max=${T(com.efeocakli.filmtakip.dto.LibraryStats).maxCount(stats.byPlatform)}">
+                    <li th:each="b : ${stats.byPlatform}">
+                        <span th:text="${b.label()}">Netflix</span>
+                        <span class="bars__count"><span th:text="${b.watched()}">3</span>/<span th:text="${b.count()}">5</span></span>
+                        <meter class="meter" min="0" th:max="${max}" th:value="${b.count()}"
+                               th:attr="aria-label=${b.label()} + ': ' + ${b.count()} + ' yapım, ' + ${b.watched()} + ' izlendi'"></meter>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="stats__block" aria-labelledby="h-type">
+                <h2 id="h-type">Biçime göre</h2>
+                <ul class="bars" role="list">
+                    <li>
+                        <span>Film</span><span class="bars__count" th:text="${stats.films}">50</span>
+                        <meter class="meter" min="0" th:max="${stats.total}" th:value="${stats.films}" aria-label="Film sayısı"></meter>
+                    </li>
+                    <li>
+                        <span>Dizi</span><span class="bars__count" th:text="${stats.series}">50</span>
+                        <meter class="meter" min="0" th:max="${stats.total}" th:value="${stats.series}" aria-label="Dizi sayısı"></meter>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</main>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/stats.js}" defer></script>
+</th:block>
+
+</body>
+</html>
