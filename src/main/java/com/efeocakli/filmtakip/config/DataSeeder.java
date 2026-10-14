@@ -46,6 +46,8 @@ public class DataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
     private static final String SEED_FILE = "seed/media.json";
+    /** 2: "Diğer" platformların örnek veriden tamamlanması eklendi. */
+    static final int ENRICH_VERSION = 2;
     private static final String TVMAZE_HOST = "https://static.tvmaze.com/";
 
     private final CategoryRepository categoryRepository;
@@ -71,7 +73,13 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        String enrichVersion = String.valueOf(ENRICH_VERSION);
         if (appMeta.has(AppMetaStore.SEED_DONE)) {
+            // Daha önce yüklenmiş/zenginleştirilmiş veritabanı: yeni doldurma kuralları bir kez, yalnızca boş alanlara uygulanır.
+            if (!appMeta.get(AppMetaStore.SEED_ENRICH_VERSION).map(enrichVersion::equals).orElse(false)) {
+                enrichExisting(read());
+                appMeta.put(AppMetaStore.SEED_ENRICH_VERSION, enrichVersion);
+            }
             return;
         }
         SeedData seed = read();
@@ -82,6 +90,7 @@ public class DataSeeder implements ApplicationRunner {
             enrichExisting(seed);
             appMeta.put(AppMetaStore.SEED_DONE, "enriched");
         }
+        appMeta.put(AppMetaStore.SEED_ENRICH_VERSION, enrichVersion);
     }
 
     SeedData read() {
@@ -157,6 +166,12 @@ public class DataSeeder implements ApplicationRunner {
             changed |= fill(m.getDescription(), s.description(), m::setDescription);
             changed |= fill(m.getBackdropUrl(), s.backdrop(), m::setBackdropUrl);
             changed |= fill(m.getExternalId(), s.externalId(), m::setExternalId);
+            // "Diğer" platform v1'de "bilinmiyor" anlamındaydı: örnek veride gerçek platform biliniyorsa yazılır.
+            if ((m.getPlatform() == null || m.getPlatform().isUnspecified())
+                    && s.platform() != null && !s.platform().isUnspecified()) {
+                m.setPlatform(s.platform());
+                changed = true;
+            }
             if (s.type() == MediaType.DIZI) {
                 changed |= fill(m.getSeasons(), s.seasons(), m::setSeasons);
                 changed |= fill(m.getEpisodesTotal(), s.episodes(), m::setEpisodesTotal);

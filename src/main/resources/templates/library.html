@@ -157,16 +157,17 @@
             <a class="btn btn--primary" th:href="@{/media/new}" th:unless="${filter.active}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yapım ekle</span></a>
         </div>
 
-        <nav class="pager" aria-label="Sayfalar" th:if="${result.totalPages() > 1}">
+        <nav class="pager" aria-label="Sayfalar" th:if="${result.totalPages() > 1}"
+             th:with="prevUrl=${@fmt.libraryUrl(filter, result.page - 1)}, nextUrl=${@fmt.libraryUrl(filter, result.page + 1)}">
             <p class="pager__info">
                 <span th:text="${@fmt.number(result.firstIndex())} + '–' + ${@fmt.number(result.lastIndex())}">1–48</span>
                 / <span th:text="${@fmt.number(result.totalItems)}">100</span>
             </p>
             <div class="pager__links">
-                <a class="btn btn--secondary btn--sm" th:if="${result.hasPrevious()}" th:href="${@fmt.libraryUrl(filter, result.page - 1)}" rel="prev">
+                <a class="btn btn--secondary btn--sm" th:if="${result.hasPrevious()}" th:href="${prevUrl}" rel="prev">
                     <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg><span>Önceki</span>
                 </a>
-                <a class="btn btn--secondary btn--sm" th:if="${result.hasNext()}" th:href="${@fmt.libraryUrl(filter, result.page + 1)}" rel="next">
+                <a class="btn btn--secondary btn--sm" th:if="${result.hasNext()}" th:href="${nextUrl}" rel="next">
                     <span>Sonraki</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                 </a>
             </div>

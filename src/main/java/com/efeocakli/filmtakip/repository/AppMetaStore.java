@@ -13,6 +13,8 @@ import java.util.Optional;
 public class AppMetaStore {
 
     public static final String SEED_DONE = "seed.done";
+    /** Örnek verinin zenginleştirme sürümü: yeni bir doldurma kuralı eklendiğinde artırılır (yalnızca boş alanlar). */
+    public static final String SEED_ENRICH_VERSION = "seed.enrich.version";
 
     private final JdbcClient jdbc;
 
