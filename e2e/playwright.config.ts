@@ -10,7 +10,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Tarayıcı: makinede kurulu Chrome (channel: 'chrome'); CI'da Playwright'ın Chromium'u kullanılır.
  */
 const PORT = Number(process.env.SEANS_PORT ?? 8181);
-const baseURL = process.env.SEANS_BASE_URL ?? `http://localhost:${PORT}`;
+// 127.0.0.1: sunucu varsayılan olarak yalnızca IPv4 geri döngüde dinler (localhost bazı sistemlerde ::1'e çözülür)
+const baseURL = process.env.SEANS_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 const isWindows = process.platform === 'win32';
 const channel = process.env.CI ? undefined : 'chrome';
 
@@ -39,7 +40,7 @@ export default defineConfig({
   ],
 
   webServer: process.env.SEANS_BASE_URL ? undefined : {
-    command: `${isWindows ? 'mvnw.cmd' : './mvnw'} -B -ntp -q spring-boot:run -Dspring-boot.run.profiles=e2e -Dspring-boot.run.arguments=--server.port=${PORT}`,
+    command: `${isWindows ? '.\\mvnw.cmd' : './mvnw'} -B -ntp -q spring-boot:run -Dspring-boot.run.profiles=e2e -Dspring-boot.run.arguments=--server.port=${PORT}`,
     cwd: '..',
     url: `${baseURL}/actuator/health`,
     timeout: 180_000,
