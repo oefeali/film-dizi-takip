@@ -1,0 +1,22 @@
+{
+  "scanned": "2026-10-06",
+  "framework": "Spring Boot 3.3.5 + Thymeleaf (sunucu tarafı render), Java 17, Maven",
+  "fonts": "Tanımlı yazı tipi yok; Bootstrap 5.3.3 varsayılan yığını (CDN) + Bootstrap Icons 1.11.3",
+  "palette": "Netflix tarzı kırmızı/siyah — static/css/style.css :root --nf-* (saf #000 navbar, 3 duraklı gradyanlar)",
+  "motion": "motion-cut (JS animasyon kütüphanesi yok); hover:scale(1.06) + kırmızı parlama gölgesi",
+  "spacing": "Bootstrap yardımcı sınıfları; ham px",
+  "preserve": [
+    "Spring Boot + Thymeleaf mimarisi ve mevcut URL yapısı (/, /categories, /media/films, /media/series, /media/new, /media/edit/{id})",
+    "Türkçe arayüz dili",
+    "Mevcut 100 yapım + 8 tür (veri JSON'a taşınır, zenginleştirilir)"
+  ],
+  "introduce": [
+    "design.md + tokens.css",
+    "sayfa başına makro yapı (Catalogue / Ecosystem Index / Split Studio / Stat-Led / Index-First)",
+    "slop-test kapıları (58) ve ön-yayın öz-eleştirisi",
+    "Bootstrap'in kaldırılması"
+  ],
+  "conflicts": [
+    "Hallmark kapı 6/30/47 gibi kuralları mevcut tasarımda ihlal ediliyor: ortalanmış hero, emoji/ikon karışıklığı yok ama 3 eş kart ve yan şerit var"
+  ]
+}

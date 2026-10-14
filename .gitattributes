@@ -1,0 +1,16 @@
+# Depoda tüm metin dosyaları LF ile saklanır; Windows betikleri CRLF ile çıkar.
+* text=auto eol=lf
+
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# İkili dosyalar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.ico  binary
+*.jar  binary
+*.zip  binary
+*.woff2 binary

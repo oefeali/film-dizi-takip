@@ -1,119 +1,273 @@
 <!DOCTYPE html>
-<html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Film/Dizi Formu - Film & Dizi Takip')}"></head>
+<!--/* Ekle / düzenle — Split Studio: solda form, sağda canlı kart önizlemesi. JavaScript olmadan da çalışır. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${form.id == null} ? 'Yapım ekle' : 'Yapımı düzenle', 'add', ~{::main}, ~{::scripts})}">
+<head><title>Yapım formu</title></head>
 <body>
 
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main id="main" class="container form-page" th:with="isNew=${form.id == null}">
 
-<div class="container">
+    <nav class="crumbs reveal" aria-label="Konum">
+        <a th:href="${isNew} ? @{/media} : @{/media/{id}(id=${form.id})}">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            <span th:text="${isNew} ? 'Kütüphane' : 'Yapıma dön'">Kütüphane</span>
+        </a>
+    </nav>
 
-    <h2 class="mb-4">
-        <i class="bi bi-film" style="color:var(--nf-red);"></i>
-        <span th:text="${media.id} != null ? 'Film/Dizi Duzenle' : 'Yeni Film/Dizi'">Film/Dizi</span>
-    </h2>
+    <header class="page-head reveal">
+        <h1 th:text="${isNew} ? 'Yapım ekle' : 'Yapımı düzenle'">Yapım ekle</h1>
+        <p class="page-head__sub">Yıldızlı olmayan alanlar isteğe bağlıdır; sonradan eklenebilir.</p>
+    </header>
 
-    <div class="nf-card">
-        <div class="p-4">
-            <form th:action="@{/media/save}" th:object="${media}" method="post">
+    <div class="form-layout">
 
-                <input type="hidden" th:field="*{id}">
+        <form th:action="@{/media/save}" th:object="${form}" method="post" id="media-form" novalidate class="reveal">
 
-                <div class="mb-3">
-                    <label class="form-label">Baslik</label>
-                    <input type="text" class="form-control" th:field="*{title}"
-                           th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'"
-                           placeholder="Ornek: Matrix">
-                    <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
-                </div>
+            <div class="form-errors" role="alert" th:if="${#fields.hasErrors('*')}">
+                <h2>Formda düzeltilmesi gereken yerler var</h2>
+                <ul>
+                    <li th:each="e : ${#fields.detailedErrors()}">
+                        <a class="link" th:href="'#' + ${e.fieldName == 'episodeProgressValid' ? 'episodesWatched' : e.fieldName}" th:text="${e.message}">Hata</a>
+                    </li>
+                </ul>
+            </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Tur</label>
-                        <select class="form-select" th:field="*{type}"
-                                th:classappend="${#fields.hasErrors('type')} ? 'is-invalid'">
-                            <option value="">-- Seciniz --</option>
-                            <option th:each="t : ${mediaTypes}" th:value="${t}" th:text="${t.label}"></option>
-                        </select>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></div>
+            <input type="hidden" th:field="*{id}">
+
+            <!--/* ───── Temel ───── */-->
+            <div class="form-group">
+                <fieldset>
+                    <legend>Temel</legend>
+                    <div class="fields">
+                        <div class="field field--wide">
+                            <label class="field__label" for="title">Başlık <small>(zorunlu)</small></label>
+                            <input class="input" type="text" id="title" th:field="*{title}" maxlength="150" required aria-required="true"
+                                   autocomplete="off" aria-describedby="title-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('title')} ? 'true'">
+                            <p class="field__error" id="title-msg" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Hata</p>
+                            <p class="field__help" id="title-msg" th:unless="${#fields.hasErrors('title')}">Film ya da dizinin adı.</p>
+                        </div>
+
+                        <div class="field">
+                            <span class="field__label" id="lbl-type">Biçim</span>
+                            <fieldset class="seg" aria-labelledby="lbl-type">
+                                <legend class="visually-hidden">Biçim</legend>
+                                <label class="seg__item" th:each="t : ${types}">
+                                    <input type="radio" name="type" th:value="${t.name()}" th:checked="${form.type == t}">
+                                    <span th:text="${t.label}">Film</span>
+                                </label>
+                            </fieldset>
+                            <p class="field__error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Hata</p>
+                            <p class="field__help" th:unless="${#fields.hasErrors('type')}"></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="categoryId">Tür <small>(zorunlu)</small></label>
+                            <select class="select" id="categoryId" th:field="*{categoryId}" required aria-required="true" aria-describedby="category-msg"
+                                    th:attr="aria-invalid=${#fields.hasErrors('categoryId')} ? 'true'">
+                                <option value="">Tür seç</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Aksiyon</option>
+                            </select>
+                            <p class="field__error" id="category-msg" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">Hata</p>
+                            <p class="field__help" id="category-msg" th:unless="${#fields.hasErrors('categoryId')}">
+                                Listede yoksa önce <a class="link" th:href="@{/categories/new}">yeni tür ekle</a>.
+                            </p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="releaseYear">Yıl</label>
+                            <input class="input" type="number" id="releaseYear" th:field="*{releaseYear}" min="1888" max="2100" inputmode="numeric"
+                                   placeholder="2010" aria-describedby="year-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('releaseYear')} ? 'true'">
+                            <p class="field__error" id="year-msg" th:if="${#fields.hasErrors('releaseYear')}" th:errors="*{releaseYear}">Hata</p>
+                            <p class="field__help" id="year-msg" th:unless="${#fields.hasErrors('releaseYear')}"></p>
+                        </div>
                     </div>
+                </fieldset>
+            </div>
 
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Platform</label>
-                        <select class="form-select" th:field="*{platform}"
-                                th:classappend="${#fields.hasErrors('platform')} ? 'is-invalid'">
-                            <option value="">-- Seciniz --</option>
-                            <option th:each="p : ${platforms}" th:value="${p}" th:text="${p.label}"></option>
-                        </select>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('platform')}" th:errors="*{platform}"></div>
+            <!--/* ───── Künye ───── */-->
+            <div class="form-group">
+                <fieldset>
+                    <legend>Künye</legend>
+                    <div class="fields">
+                        <div class="field">
+                            <label class="field__label" for="director"><span id="director-label">Yönetmen</span></label>
+                            <input class="input" type="text" id="director" th:field="*{director}" maxlength="150" autocomplete="off" aria-describedby="director-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('director')} ? 'true'">
+                            <p class="field__error" id="director-msg" th:if="${#fields.hasErrors('director')}" th:errors="*{director}">Hata</p>
+                            <p class="field__help" id="director-msg" th:unless="${#fields.hasErrors('director')}"></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="runtimeMinutes"><span id="runtime-label">Süre</span> <small>(dakika)</small></label>
+                            <input class="input" type="number" id="runtimeMinutes" th:field="*{runtimeMinutes}" min="1" max="1500" inputmode="numeric"
+                                   placeholder="148" aria-describedby="runtime-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('runtimeMinutes')} ? 'true'">
+                            <p class="field__error" id="runtime-msg" th:if="${#fields.hasErrors('runtimeMinutes')}" th:errors="*{runtimeMinutes}">Hata</p>
+                            <p class="field__help" id="runtime-msg" th:unless="${#fields.hasErrors('runtimeMinutes')}"><span id="runtime-help">Filmin toplam süresi.</span></p>
+                        </div>
+
+                        <div class="field field--wide">
+                            <label class="field__label" for="castMembers">Oyuncular</label>
+                            <input class="input" type="text" id="castMembers" th:field="*{castMembers}" maxlength="300" autocomplete="off"
+                                   placeholder="Leonardo DiCaprio, Elliot Page" aria-describedby="cast-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('castMembers')} ? 'true'">
+                            <p class="field__error" id="cast-msg" th:if="${#fields.hasErrors('castMembers')}" th:errors="*{castMembers}">Hata</p>
+                            <p class="field__help" id="cast-msg" th:unless="${#fields.hasErrors('castMembers')}">Başrol oyuncuları, virgülle ayır.</p>
+                        </div>
+
+                        <div class="field series-only" data-series-only>
+                            <label class="field__label" for="seasons">Sezon sayısı</label>
+                            <input class="input" type="number" id="seasons" th:field="*{seasons}" min="1" max="200" inputmode="numeric" aria-describedby="seasons-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('seasons')} ? 'true'">
+                            <p class="field__error" id="seasons-msg" th:if="${#fields.hasErrors('seasons')}" th:errors="*{seasons}">Hata</p>
+                            <p class="field__help" id="seasons-msg" th:unless="${#fields.hasErrors('seasons')}"></p>
+                        </div>
+
+                        <div class="field series-only" data-series-only>
+                            <label class="field__label" for="episodesTotal">Toplam bölüm</label>
+                            <input class="input" type="number" id="episodesTotal" th:field="*{episodesTotal}" min="1" max="10000" inputmode="numeric" aria-describedby="eptotal-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('episodesTotal')} ? 'true'">
+                            <p class="field__error" id="eptotal-msg" th:if="${#fields.hasErrors('episodesTotal')}" th:errors="*{episodesTotal}">Hata</p>
+                            <p class="field__help" id="eptotal-msg" th:unless="${#fields.hasErrors('episodesTotal')}"></p>
+                        </div>
+
+                        <div class="field field--wide">
+                            <label class="field__label" for="description">Özet</label>
+                            <textarea class="textarea" id="description" th:field="*{description}" maxlength="1000" rows="3" aria-describedby="desc-msg"
+                                      th:attr="aria-invalid=${#fields.hasErrors('description')} ? 'true'"></textarea>
+                            <p class="field__error" id="desc-msg" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Hata</p>
+                            <p class="field__help" id="desc-msg" th:unless="${#fields.hasErrors('description')}">Kısaca konusu (en fazla 1000 karakter).</p>
+                        </div>
+
+                        <div class="field field--wide">
+                            <label class="field__label" for="posterUrl">Afiş bağlantısı</label>
+                            <input class="input" type="url" id="posterUrl" th:field="*{posterUrl}" maxlength="500" inputmode="url" autocomplete="off"
+                                   placeholder="https://…" aria-describedby="poster-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('posterUrl')} ? 'true'">
+                            <p class="field__error" id="poster-msg" th:if="${#fields.hasErrors('posterUrl')}" th:errors="*{posterUrl}">Hata</p>
+                            <p class="field__help" id="poster-msg" th:unless="${#fields.hasErrors('posterUrl')}">Görselin https:// ile başlayan adresi. Boş bırakırsan başlıktan bir karo oluşturulur.</p>
+                        </div>
                     </div>
-                </div>
+                </fieldset>
+            </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Izlenme Durumu</label>
-                        <select class="form-select" th:field="*{watchStatus}"
-                                th:classappend="${#fields.hasErrors('watchStatus')} ? 'is-invalid'">
-                            <option value="">-- Seciniz --</option>
-                            <option th:each="w : ${watchStatuses}" th:value="${w}" th:text="${w.label}"></option>
-                        </select>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('watchStatus')}" th:errors="*{watchStatus}"></div>
+            <!--/* ───── Takip ───── */-->
+            <div class="form-group">
+                <fieldset>
+                    <legend>Takip</legend>
+                    <div class="fields">
+                        <div class="field">
+                            <label class="field__label" for="platform">Platform</label>
+                            <select class="select" id="platform" th:field="*{platform}" aria-describedby="platform-msg"
+                                    th:attr="aria-invalid=${#fields.hasErrors('platform')} ? 'true'">
+                                <option th:each="p : ${platforms}" th:value="${p.name()}" th:text="${p.label}">Netflix</option>
+                            </select>
+                            <p class="field__error" id="platform-msg" th:if="${#fields.hasErrors('platform')}" th:errors="*{platform}">Hata</p>
+                            <p class="field__help" id="platform-msg" th:unless="${#fields.hasErrors('platform')}"></p>
+                        </div>
+
+                        <div class="field">
+                            <span class="field__label" id="lbl-status">Durum</span>
+                            <fieldset class="seg" aria-labelledby="lbl-status">
+                                <legend class="visually-hidden">Durum</legend>
+                                <label class="seg__item" th:each="s : ${statuses}">
+                                    <input type="radio" name="watchStatus" th:value="${s.name()}" th:checked="${form.watchStatus == s}">
+                                    <span th:text="${s.label}">İzlenecek</span>
+                                </label>
+                            </fieldset>
+                            <p class="field__error" th:if="${#fields.hasErrors('watchStatus')}" th:errors="*{watchStatus}">Hata</p>
+                            <p class="field__help" th:unless="${#fields.hasErrors('watchStatus')}"></p>
+                        </div>
+
+                        <div class="field series-only" data-series-only>
+                            <label class="field__label" for="episodesWatched">İzlenen bölüm</label>
+                            <input class="input" type="number" id="episodesWatched" th:field="*{episodesWatched}" min="0" max="10000" inputmode="numeric" aria-describedby="epw-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('episodesWatched') or #fields.hasErrors('episodeProgressValid')} ? 'true'">
+                            <p class="field__error" id="epw-msg" th:if="${#fields.hasErrors('episodesWatched')}" th:errors="*{episodesWatched}">Hata</p>
+                            <p class="field__error" id="epw-msg" th:if="${!#fields.hasErrors('episodesWatched') and #fields.hasErrors('episodeProgressValid')}" th:errors="*{episodeProgressValid}">Hata</p>
+                            <p class="field__help" id="epw-msg" th:unless="${#fields.hasErrors('episodesWatched') or #fields.hasErrors('episodeProgressValid')}">Tüm bölümleri girersen durum “İzlendi” olur.</p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="watchedOn">İzleme tarihi</label>
+                            <input class="input" type="date" id="watchedOn" th:field="*{watchedOn}" th:max="${today}" aria-describedby="wd-msg"
+                                   th:attr="aria-invalid=${#fields.hasErrors('watchedOn')} ? 'true'">
+                            <p class="field__error" id="wd-msg" th:if="${#fields.hasErrors('watchedOn')}" th:errors="*{watchedOn}">Hata</p>
+                            <p class="field__help" id="wd-msg" th:unless="${#fields.hasErrors('watchedOn')}">“İzlendi” ise boş bırakırsan bugün yazılır.</p>
+                        </div>
+
+                        <div class="field field--wide">
+                            <span class="field__label" id="lbl-rating">Puan</span>
+                            <div class="ruler ruler--input" role="radiogroup" aria-labelledby="lbl-rating">
+                                <th:block th:each="n : ${#numbers.sequence(1, 10)}">
+                                    <input type="radio" name="rating" th:id="'rate-' + ${n}" th:value="${n}" th:checked="${form.rating != null and form.rating == n}">
+                                    <label class="ruler__hit" th:for="'rate-' + ${n}">
+                                        <span class="ruler__tick"></span>
+                                        <span class="visually-hidden" th:text="${n} + ' / 10'">1 / 10</span>
+                                    </label>
+                                </th:block>
+                                <input type="radio" name="rating" id="rate-none" value="" th:checked="${form.rating == null}">
+                                <label class="ruler__none" for="rate-none">Puansız</label>
+                            </div>
+                            <p class="field__error" th:if="${#fields.hasErrors('rating')}" th:errors="*{rating}">Hata</p>
+                            <p class="field__help" th:unless="${#fields.hasErrors('rating')}">1 (çok kötü) – 10 (başyapıt). Klavyede ← → ile seçilir.</p>
+                        </div>
+
+                        <div class="field field--wide">
+                            <label class="check">
+                                <input type="checkbox" th:field="*{favorite}">
+                                <span>Favorilerime ekle</span>
+                            </label>
+                        </div>
+
+                        <div class="field field--wide">
+                            <label class="field__label" for="notes">Notun</label>
+                            <textarea class="textarea" id="notes" th:field="*{notes}" maxlength="2000" rows="3" aria-describedby="notes-msg"
+                                      th:attr="aria-invalid=${#fields.hasErrors('notes')} ? 'true'"></textarea>
+                            <p class="field__error" id="notes-msg" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Hata</p>
+                            <p class="field__help" id="notes-msg" th:unless="${#fields.hasErrors('notes')}">Yalnızca sen görürsün (en fazla 2000 karakter).</p>
+                        </div>
                     </div>
+                </fieldset>
+            </div>
 
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Puan (1-10, opsiyonel)</label>
-                        <input type="number" min="1" max="10" class="form-control" th:field="*{rating}"
-                               th:classappend="${#fields.hasErrors('rating')} ? 'is-invalid'"
-                               placeholder="Ornek: 9">
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('rating')}" th:errors="*{rating}"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Aciklama (opsiyonel)</label>
-                    <textarea class="form-control" rows="3" th:field="*{description}"
-                              placeholder="Kisa bir aciklama yaz..."></textarea>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Poster URL (opsiyonel)</label>
-                    <input type="text" class="form-control" th:field="*{posterUrl}"
-                           placeholder="https://... (gorsel linki)">
-                </div>
-
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" th:field="*{favorite}" id="favField">
-                        <label class="form-check-label" for="favField">
-                            <i class="bi bi-heart-fill" style="color:var(--nf-red);"></i> Favorilere ekle
-                        </label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Kategori</label>
-                    <select class="form-select" name="categoryId"
-                            th:classappend="${categoryError != null} ? 'is-invalid'">
-                        <option value="">-- Seciniz --</option>
-                        <option th:each="cat : ${categories}"
-                                th:value="${cat.id}"
-                                th:text="${cat.name}"
-                                th:selected="${media.category != null and media.category.id == cat.id}"></option>
-                    </select>
-                    <div class="invalid-feedback d-block" th:if="${categoryError != null}" th:text="${categoryError}"></div>
-                </div>
-
-                <button type="submit" class="btn btn-nf">
-                    <i class="bi bi-check-circle"></i> Kaydet
+            <div class="form-actions">
+                <button class="btn btn--primary" type="submit" id="save-btn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span th:text="${isNew} ? 'Yapımı ekle' : 'Değişiklikleri kaydet'">Kaydet</span>
                 </button>
-                <a th:href="@{/media/films}" class="btn btn-outline-light">
-                    <i class="bi bi-x-circle"></i> Iptal
-                </a>
-            </form>
-        </div>
+                <a class="btn btn--ghost" th:href="${isNew} ? @{/media} : @{/media/{id}(id=${form.id})}">Vazgeç</a>
+            </div>
+        </form>
+
+        <!--/* Canlı önizleme: JavaScript açıkken sağda belirir, form değerlerinden kart üretir */-->
+        <aside class="preview" aria-label="Kart önizlemesi">
+            <p class="label preview__label">Önizleme</p>
+            <div class="poster poster--preview" id="preview-card" data-status="IZLENECEK">
+                <span class="poster__frame poster__frame--none" id="preview-frame">
+                    <img class="poster__img" id="preview-img" alt="" width="210" height="315" referrerpolicy="no-referrer" hidden>
+                    <span class="poster__fallback" aria-hidden="true">
+                        <span class="poster__initial" id="preview-initial">?</span>
+                        <span class="poster__fallback-title" id="preview-fallback">Başlık</span>
+                    </span>
+                </span>
+                <h3 class="poster__title" id="preview-title">Yeni yapım</h3>
+                <p class="poster__meta" id="preview-meta">Diğer</p>
+                <div class="poster__foot">
+                    <span class="status-btn">
+                        <svg class="icon status-glyph" aria-hidden="true"><use href="#i-status-todo" id="preview-glyph"/></svg>
+                        <span id="preview-status">İzlenecek</span>
+                    </span>
+                </div>
+            </div>
+        </aside>
     </div>
+</main>
 
-</div>
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/form.js}" defer></script>
+</th:block>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

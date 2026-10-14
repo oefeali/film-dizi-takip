@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!--/* Kütüphane — Catalogue makro yapısı. /media, /media/films ve /media/series aynı şablonu kullanır. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${filter.type != null} ? ${filter.type.pluralLabel} : 'Kütüphane', 'library', ~{::main}, ~{::scripts})}">
+<head><title>Kütüphane</title></head>
+<body>
+
+<main id="main" class="container library" th:with="refinements=${filter.hasRefinements()}">
+
+    <header class="library__head reveal">
+        <h1 th:text="${filter.type != null} ? ${filter.type.pluralLabel} : 'Kütüphane'">Kütüphane</h1>
+        <p class="library__count" aria-live="polite">
+            <span id="result-count" th:text="${#lists.size(result.items)}">0</span> yapım
+            <span th:if="${filter.active}"> · <a class="link" th:href="@{/media}">Süzgeçleri temizle</a></span>
+        </p>
+    </header>
+
+    <!--/* Süzgeçler gerçek bir GET formudur: adres çubuğunda saklanır, JavaScript olmadan da çalışır. */-->
+    <form class="toolbar reveal" id="library-form" method="get" th:action="@{/media}" role="search" aria-label="Kütüphaneyi süz">
+        <div class="toolbar__segs">
+            <fieldset class="seg">
+                <legend class="visually-hidden">Biçim</legend>
+                <label class="seg__item">
+                    <input type="radio" name="type" value="" th:checked="${filter.type == null}">
+                    <span>Tümü <span class="seg__count" th:text="${result.typeTotal()}">0</span></span>
+                </label>
+                <label class="seg__item" th:each="t : ${types}">
+                    <input type="radio" name="type" th:value="${t.name()}" th:checked="${filter.type == t}">
+                    <span><span th:text="${t.pluralLabel}">Filmler</span> <span class="seg__count" th:text="${result.typeCount(t)}">0</span></span>
+                </label>
+            </fieldset>
+
+            <fieldset class="seg">
+                <legend class="visually-hidden">Durum</legend>
+                <label class="seg__item">
+                    <input type="radio" name="status" value="" th:checked="${filter.status == null}">
+                    <span>Tümü <span class="seg__count" th:text="${result.statusTotal()}">0</span></span>
+                </label>
+                <label class="seg__item" th:each="s : ${statuses}">
+                    <input type="radio" name="status" th:value="${s.name()}" th:checked="${filter.status == s}">
+                    <span><span th:text="${s.label}">İzlenecek</span> <span class="seg__count" th:text="${result.statusCount(s)}">0</span></span>
+                </label>
+            </fieldset>
+        </div>
+
+        <button class="btn btn--ghost btn--sm toolbar__toggle" type="button" data-toggle-filters
+                aria-expanded="false" aria-controls="toolbar-more" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>Süzgeçler</span>
+        </button>
+
+        <div class="toolbar__more" id="toolbar-more" th:classappend="${refinements} ? 'is-open'">
+            <div class="toolbar__field">
+                <label for="f-category">Tür</label>
+                <select class="select" id="f-category" name="category">
+                    <option value="">Tüm türler</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${filter.category == c.id}">Aksiyon</option>
+                </select>
+            </div>
+            <div class="toolbar__field">
+                <label for="f-platform">Platform</label>
+                <select class="select" id="f-platform" name="platform">
+                    <option value="">Tüm platformlar</option>
+                    <option th:each="p : ${platforms}" th:value="${p.name()}" th:text="${p.label}" th:selected="${filter.platform == p}">Netflix</option>
+                </select>
+            </div>
+            <div class="toolbar__field">
+                <label for="f-sort">Sırala</label>
+                <select class="select" id="f-sort" name="sort">
+                    <option th:each="o : ${sorts}" th:value="${o.name()}" th:text="${o.label}" th:selected="${filter.sort == o}">Eklenme</option>
+                </select>
+            </div>
+            <div class="toolbar__field toolbar__field--search">
+                <label for="f-q">Ara</label>
+                <div class="search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input class="input" id="f-q" type="search" name="q" th:value="${filter.q}"
+                           placeholder="Başlık, yönetmen, oyuncu" autocomplete="off" enterkeyhint="search">
+                </div>
+            </div>
+            <label class="check">
+                <input type="checkbox" name="fav" value="true" th:checked="${filter.fav}">
+                <span>Yalnızca favoriler</span>
+            </label>
+            <button class="btn btn--primary toolbar__apply" type="submit">Süz</button>
+        </div>
+    </form>
+
+    <!--/* Sonuçlar */-->
+    <ol class="grid reveal" id="library-grid" role="list" th:unless="${#lists.isEmpty(result.items)}"
+        th:attr="data-shelf=${filter.status != null} ? ${filter.status.name()} : ''">
+        <th:block th:each="m, st : ${result.items}">
+            <li th:replace="~{fragments/cards :: poster(${m}, ${st.index}, ${false})}"></li>
+        </th:block>
+    </ol>
+
+    <!--/* Boş durum: ne boş · neden · tek eylem */-->
+    <section class="empty reveal" th:if="${#lists.isEmpty(result.items)}">
+        <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+        <th:block th:if="${!filter.active}">
+            <h2>Kütüphanen boş.</h2>
+            <p>İzlediğin ya da izlemek istediğin yapımları buraya eklersen durumlarını ve puanlarını takip edebilirsin.</p>
+            <a class="btn btn--primary" th:href="@{/media/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>İlk yapımı ekle</span></a>
+        </th:block>
+        <th:block th:if="${filter.active}">
+            <h2>Bu süzgeçlerle eşleşen yapım yok.</h2>
+            <p>Seçtiğin tür, durum ve arama birlikte hiçbir yapımla eşleşmiyor. Süzgeçleri gevşetmeyi dene.</p>
+            <a class="btn btn--ghost" th:href="@{/media}"><span>Süzgeçleri temizle</span></a>
+        </th:block>
+    </section>
+
+    <!--/* Anlık (istemci tarafı) arama sonuç vermezse gösterilir; JavaScript yönetir. */-->
+    <section class="empty library__empty" id="library-empty" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <h2>Eşleşen yapım yok.</h2>
+        <p id="library-empty-text">Aramayı değiştir ya da Enter'a basarak tüm süzgeçlerle yeniden ara.</p>
+    </section>
+</main>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/actions.js}" defer></script>
+    <script th:src="@{/js/library.js}" defer></script>
+</th:block>
+
+</body>
+</html>

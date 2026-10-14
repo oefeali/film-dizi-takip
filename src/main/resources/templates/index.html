@@ -1,67 +1,109 @@
 <!DOCTYPE html>
-<html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Ana Sayfa - Film & Dizi Takip')}"></head>
+<!--/* Ana sayfa — Ecosystem Index: birden fazla keşif rafı. Ortalanmış hero ve eş istatistik kartları yok. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Ana sayfa', 'home', ~{::main}, ~{::scripts})}">
+<head><title>Ana sayfa</title></head>
 <body>
 
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main id="main" class="container home">
 
-<div class="container">
+    <header class="home__head reveal">
+        <div>
+            <h1 th:text="${@fmt.weekdayDate(today)}">Salı, 6 Ekim</h1>
+            <p class="lede" th:if="${stats.total > 0}">
+                <th:block th:if="${stats.watching > 0}"><strong th:text="${stats.watching}">2</strong> yapım devam ediyor, </th:block>
+                <strong th:text="${stats.toWatch}">14</strong> yapım sırada bekliyor.
+            </p>
+            <p class="lede" th:if="${stats.total == 0}">Kütüphanen henüz boş. İlk yapımı ekleyerek başla.</p>
+        </div>
+        <button type="button" class="btn btn--ghost" data-open-pick th:if="${stats.toWatch > 0}">
+            <svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Bu akşam ne izlesem?</span>
+        </button>
+    </header>
 
-    <!-- Netflix tarzi hero -->
-    <div class="nf-hero">
-        <h1 class="display-4">
-            Izle. Takip Et. <span style="color:var(--nf-red);">Kesfet.</span>
-        </h1>
-        <p class="fs-5 col-md-8">
-            Film ve dizilerini kategorilere ayir; platform, izleme durumu ve puanlarini
-            tek bir sik panelden yonet.
-        </p>
-        <a th:href="@{/media/films}" class="btn btn-nf btn-lg me-2">
-            <i class="bi bi-play-fill"></i> Filmlere Goz At
+    <!--/* Boş kütüphane */-->
+    <section class="empty reveal" th:if="${stats.total == 0}">
+        <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+        <h2>Burada henüz bir şey yok.</h2>
+        <p>Film ve dizileri ekledikçe devam ettiklerin, sıradakiler ve son izlediklerin burada raflanır.</p>
+        <a class="btn btn--primary" th:href="@{/media/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yapım ekle</span></a>
+    </section>
+
+    <!--/* 1 · Devam ediyorsun */-->
+    <section class="shelf reveal" aria-labelledby="h-resume" th:if="${stats.total > 0}">
+        <header class="shelf__head">
+            <h2 id="h-resume">Devam ediyorsun</h2>
+            <a class="link--arrow" th:href="@{/media(status=IZLENIYOR)}" th:if="${!#lists.isEmpty(continueWatching)}">
+                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+        </header>
+        <ul class="resume-list" role="list" data-shelf="IZLENIYOR" th:unless="${#lists.isEmpty(continueWatching)}">
+            <th:block th:each="m : ${continueWatching}">
+                <li th:replace="~{fragments/cards :: resume(${m})}"></li>
+            </th:block>
+        </ul>
+        <p class="lede" th:if="${#lists.isEmpty(continueWatching)}">Şu an izlemekte olduğun bir yapım yok. Sıradakilerden birini başlat.</p>
+    </section>
+
+    <!--/* 2 · Sıradaki */-->
+    <section class="shelf reveal" aria-labelledby="h-next" th:if="${stats.total > 0}">
+        <header class="shelf__head">
+            <h2 id="h-next">Sıradaki</h2>
+            <a class="link--arrow" th:href="@{/media(status=IZLENECEK)}" th:if="${!#lists.isEmpty(upNext)}">
+                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+        </header>
+        <ol class="rail" role="list" data-shelf="IZLENECEK" th:unless="${#lists.isEmpty(upNext)}">
+            <th:block th:each="m : ${upNext}">
+                <li th:replace="~{fragments/cards :: poster(${m}, ${null}, ${false})}"></li>
+            </th:block>
+        </ol>
+        <p class="lede" th:if="${#lists.isEmpty(upNext)}">İzleme listen boş. İzlemek istediğin bir yapım eklersen burada beklemeye başlar.</p>
+    </section>
+
+    <!--/* 3 · Son izlenenler */-->
+    <section class="shelf reveal" aria-labelledby="h-recent" th:if="${stats.total > 0}">
+        <header class="shelf__head">
+            <h2 id="h-recent">Son izlenenler</h2>
+            <a class="link--arrow" th:href="@{/media(status=IZLENDI,sort=IZLEME)}" th:if="${!#lists.isEmpty(recentlyWatched)}">
+                <span>Tümü</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+        </header>
+        <ol class="rail" role="list" data-shelf="IZLENDI" th:unless="${#lists.isEmpty(recentlyWatched)}">
+            <th:block th:each="m : ${recentlyWatched}">
+                <li th:replace="~{fragments/cards :: poster(${m}, ${null}, ${true})}"></li>
+            </th:block>
+        </ol>
+        <p class="lede" th:if="${#lists.isEmpty(recentlyWatched)}">Henüz izlediğin bir yapım yok.</p>
+    </section>
+
+    <!--/* 4 · Kütüphane özeti: eşit olmayan genişlikte tek şerit (gerçek veriden) */-->
+    <section class="strip reveal" aria-label="Kütüphane özeti" th:if="${stats.total > 0}">
+        <div class="strip__item">
+            <span class="strip__value" th:text="${@fmt.number(stats.total)}">101</span>
+            <span class="strip__label">yapım</span>
+        </div>
+        <div class="strip__item">
+            <span class="strip__value" th:text="${@fmt.number(stats.watched)}">53</span>
+            <span class="strip__label">izlendi</span>
+        </div>
+        <div class="strip__item" th:if="${stats.watchedMinutes > 0}">
+            <span class="strip__value" th:text="${@fmt.number(stats.watchedHours())}">412</span>
+            <span class="strip__label">saat izlendi</span>
+        </div>
+        <div class="strip__item" th:if="${stats.averageRating != null}">
+            <span class="strip__value" th:text="${@fmt.decimal(stats.averageRating)}">8,4</span>
+            <span class="strip__label">ortalama puan</span>
+        </div>
+        <a class="link--arrow strip__more" th:href="@{/stats}">
+            <span>İstatistikler</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
-        <a th:href="@{/media/series}" class="btn btn-outline-light btn-lg">
-            <i class="bi bi-tv"></i> Dizilere Goz At
-        </a>
-    </div>
+    </section>
+</main>
 
-    <!-- 3 Istatistik Karti -->
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="nf-stat text-center h-100 p-4">
-                <i class="bi bi-tags-fill" style="font-size:2rem;color:var(--nf-red);"></i>
-                <h5 class="mt-3">Toplam Kategori</h5>
-                <div class="stat-num" th:text="${categoryCount}">0</div>
-                <a th:href="@{/categories}" class="btn btn-nf mt-2">
-                    <i class="bi bi-gear"></i> Kategorileri Yonet
-                </a>
-            </div>
-        </div>
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/actions.js}" defer></script>
+</th:block>
 
-        <div class="col-md-4">
-            <div class="nf-stat text-center h-100 p-4">
-                <i class="bi bi-film" style="font-size:2rem;color:var(--nf-red);"></i>
-                <h5 class="mt-3">Toplam Film</h5>
-                <div class="stat-num" th:text="${filmCount}">0</div>
-                <a th:href="@{/media/films}" class="btn btn-nf mt-2">
-                    <i class="bi bi-list"></i> Filmleri Gor
-                </a>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="nf-stat text-center h-100 p-4">
-                <i class="bi bi-tv" style="font-size:2rem;color:var(--nf-red);"></i>
-                <h5 class="mt-3">Toplam Dizi</h5>
-                <div class="stat-num" th:text="${seriesCount}">0</div>
-                <a th:href="@{/media/series}" class="btn btn-nf mt-2">
-                    <i class="bi bi-list"></i> Dizileri Gor
-                </a>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

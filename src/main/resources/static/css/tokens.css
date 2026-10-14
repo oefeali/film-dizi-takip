@@ -1,0 +1,137 @@
+/* Hallmark · genre: editorial · design-system: design.md · designed-as-app
+ * macrostructure family: Catalogue (library) · Ecosystem Index (home) · Split Studio (detail) · Stat-Led (stats) · Index-First (genres)
+ * theme: custom · vibe: "night screening, amber projector lamp, ticket-stub archive"
+ * paper: oklch(15% 0.012 62) · accent: oklch(78% 0.14 72)
+ * display: Fraunces · body: Geist · axes: dark / roman-serif / chromatic-amber ~72
+ * nav: N13 inline cmdk pill · footer: Ft2 inline single line · enrichment: none (app pages)
+ * studied: no · context: inferred (user delegated taste) · v1.1.0
+ *
+ * TOKENS — tek doğruluk kaynağı. Diğer tüm CSS yalnızca var(--…) kullanır; ham renk / yazı tipi yazılmaz.
+ * Kontrast (ölçüldü, WCAG 2.x): ink/paper 16,5:1 · ink-2/paper 11,2:1 · muted/paper-3 5,3:1 · accent/paper 9,6:1
+ *                              accent-ink/accent 9,2:1 · focus/paper 10,9:1 · danger/paper 7,5:1
+ */
+
+/* Yedek yazı tipleri: web fontu gelene kadar yerleşimin kaymaması için (size-adjust ölçülerek bulundu) */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  size-adjust: 93%;
+}
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial");
+  size-adjust: 101%;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ── Renk (OKLCH) — kâğıt, mürekkep, tek vurgu ─────────────────────────── */
+  --color-paper:      oklch(15% 0.012 62);   /* sayfa zemini: projeksiyon odası            */
+  --color-paper-2:    oklch(19% 0.014 62);   /* yükselti 1: kart, giriş, çubuk              */
+  --color-paper-3:    oklch(24% 0.014 62);   /* yükselti 2: menü, hover, seçili             */
+  --color-rule:       oklch(30% 0.012 62);   /* ince çizgi (dekoratif ayırıcı)              */
+  --color-rule-2:     oklch(50% 0.012 62);   /* güçlü çizgi: giriş/düğme kenarı (≥ 3:1)     */
+  --color-neutral:    oklch(54% 0.010 70);   /* yalnızca simge/büyük metin/pasif            */
+  --color-muted:      oklch(66% 0.012 70);   /* ikincil metin                               */
+  --color-ink-2:      oklch(82% 0.012 80);   /* gövde ikincil                               */
+  --color-ink:        oklch(94% 0.012 85);   /* birincil metin: kemik beyazı                */
+  --color-accent:     oklch(78% 0.14 72);    /* TEK vurgu: kehribar projektör lambası       */
+  --color-accent-ink: oklch(18% 0.02 62);    /* vurgu dolgusu üstündeki metin               */
+  --color-focus:      oklch(82% 0.16 72);    /* odak halkası                                */
+  --color-danger:     oklch(72% 0.15 28);    /* yalnızca hata ve yıkıcı eylem metni         */
+  --color-scrim:      oklch(8% 0.01 62);     /* örtü (kullanımda color-mix ile saydamlaşır) */
+
+  /* ── Yazı tipleri (2 aile: başlık + metin) ────────────────────────────── */
+  --font-display: "Fraunces", "Fraunces Fallback", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body:    "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --display-weight:   650;
+  --body-weight:      350;      /* koyu zeminde 400'den 50 düşük (optik ağırlık dengesi) */
+  --label-weight:     550;
+  --display-style:    normal;   /* başlıklar daima roman; italik yalnızca gövde vurgusunda */
+  --tracking-display: -0.025em;
+  --tracking-label:   0.09em;
+
+  /* ── Ölçek: 16 px taban, ~1,25 oranı ──────────────────────────────────── */
+  --text-xs:        0.75rem;    /* 12 */
+  --text-sm:        0.875rem;   /* 14 */
+  --text-base:      1rem;       /* 16 */
+  --text-md:        1.125rem;   /* 18 */
+  --text-lg:        1.375rem;   /* 22 */
+  --text-xl:        1.75rem;    /* 28 */
+  --text-2xl:       2.25rem;    /* 36 */
+  --text-3xl:       3rem;       /* 48 */
+  --text-display-s: clamp(2.25rem, 3.5vw + 1rem, 3.75rem);
+  --text-display:   clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --leading-display: 1.04;
+  --leading-tight:   1.2;
+  --leading-body:    1.6;
+  --measure:         65ch;
+
+  /* ── Boşluk (4 pt tabanlı, role göre adlı) ────────────────────────────── */
+  --space-3xs: 0.25rem;   /*   4 */
+  --space-2xs: 0.5rem;    /*   8 */
+  --space-xs:  0.75rem;   /*  12 */
+  --space-sm:  1rem;      /*  16 */
+  --space-md:  1.5rem;    /*  24 */
+  --space-lg:  2rem;      /*  32 */
+  --space-xl:  3rem;      /*  48 */
+  --space-2xl: 4.5rem;    /*  72 */
+  --space-3xl: 7rem;      /* 112 */
+  --space-4xl: 11rem;     /* 176 */
+
+  /* ── Yerleşim ─────────────────────────────────────────────────────────── */
+  --page-gutter: clamp(1rem, 4vw, 2.5rem);
+  --page-max:    90rem;           /* 1440 */
+  --poster-ratio: 2 / 3;
+  --hit-min:      2.75rem;        /* 44 px: dokunma hedefi tabanı */
+  --nav-height:   3.5rem;
+
+  /* ── Çizgi, köşe, gölge ───────────────────────────────────────────────── */
+  --rule-hair: 1px;
+  --rule-fine: 2px;
+  --radius-card:   2px;           /* afiş ve kartlar: baskı gibi keskin */
+  --radius-btn:    4px;
+  --radius-input:  4px;
+  --radius-dialog: 8px;
+  --radius-pill:   999px;
+  --shadow-menu: 0 14px 32px -14px oklch(4% 0.01 62 / 0.75);   /* yalnızca yüzen paneller; koyu ve dar */
+
+  /* ── Katman (adlı z-index ölçeği) ─────────────────────────────────────── */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  /* ── Hareket ──────────────────────────────────────────────────────────── */
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in:     cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long:  420ms;
+}
+
+/* ── Açık tema: aynı marka rengi (hue 72), yalnızca açıklık ve doygunluk değişir ── */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-paper:      oklch(96% 0.012 85);
+  --color-paper-2:    oklch(93% 0.014 85);
+  --color-paper-3:    oklch(90% 0.014 85);
+  --color-rule:       oklch(84% 0.012 80);
+  --color-rule-2:     oklch(60% 0.012 80);
+  --color-neutral:    oklch(55% 0.010 70);
+  --color-muted:      oklch(44% 0.012 70);
+  --color-ink-2:      oklch(34% 0.014 62);
+  --color-ink:        oklch(20% 0.014 62);
+  --color-accent:     oklch(52% 0.12 72);
+  --color-accent-ink: oklch(96% 0.012 85);
+  --color-focus:      oklch(48% 0.15 72);
+  --color-danger:     oklch(50% 0.17 28);
+  --color-scrim:      oklch(20% 0.014 62);
+  --body-weight: 400;
+  --shadow-menu: 0 14px 32px -14px oklch(30% 0.02 62 / 0.35);
+}

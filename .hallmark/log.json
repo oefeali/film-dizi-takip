@@ -1,0 +1,14 @@
+[
+  {
+    "date": "2026-10-06",
+    "scope": "app",
+    "macrostructure": "Catalogue (library) + Ecosystem Index (home) + Split Studio (detail, form) + Stat-Led (stats) + Index-First (genres)",
+    "theme": "custom",
+    "theme_axes": "dark / roman-serif / chromatic-amber ~72",
+    "vibe": "night screening, amber projector lamp, ticket-stub archive",
+    "enrichment": "none",
+    "nav": "N13",
+    "footer": "Ft2",
+    "brief": "Seans · film & dizi takip (Türkçe, Spring Boot + Thymeleaf)"
+  }
+]

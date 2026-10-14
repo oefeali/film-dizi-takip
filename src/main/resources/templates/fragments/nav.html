@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/*
+  N13 — satır içi arama hapı + ⌘K paleti. Mobilde bağlantılar menü sayfasına taşınır, arama simgeye iner.
+  İşaretleme için bkz. design.md ("Macrostructure family").
+*/-->
+<header class="nav" th:fragment="header(active)">
+    <div class="nav__inner">
+        <a class="brand" th:href="@{/}" aria-label="Seans — ana sayfa">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <span class="brand__name">Seans</span>
+        </a>
+
+        <nav class="nav__links" aria-label="Ana gezinme">
+            <a th:href="@{/}" th:attr="aria-current=${active == 'home'} ? 'page'">Ana sayfa</a>
+            <a th:href="@{/media}" th:attr="aria-current=${active == 'library'} ? 'page'">Kütüphane</a>
+            <a th:href="@{/stats}" th:attr="aria-current=${active == 'stats'} ? 'page'">İstatistik</a>
+            <a th:href="@{/categories}" th:attr="aria-current=${active == 'categories'} ? 'page'">Türler</a>
+        </nav>
+
+        <button class="searchpill" type="button" data-open-palette aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="searchpill__text">Ara</span>
+            <span class="searchpill__kbd" aria-hidden="true"><kbd data-mod-key>Ctrl</kbd><kbd>K</kbd></span>
+        </button>
+
+        <a class="btn btn--primary nav__add" th:href="@{/media/new}" th:attr="aria-current=${active == 'add'} ? 'page'">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yapım ekle</span>
+        </a>
+
+        <button class="icon-btn nav__theme" type="button" data-theme-toggle aria-label="Temayı değiştir" title="Temayı değiştir">
+            <svg class="icon icon--sun" aria-hidden="true"><use href="#i-sun"/></svg>
+            <svg class="icon icon--moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+
+        <button class="icon-btn nav__menu" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Menüyü aç">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+    </div>
+
+    <div class="nav__sheet" id="nav-sheet" hidden>
+        <nav aria-label="Mobil gezinme">
+            <a th:href="@{/}" th:attr="aria-current=${active == 'home'} ? 'page'">Ana sayfa</a>
+            <a th:href="@{/media}" th:attr="aria-current=${active == 'library'} ? 'page'">Kütüphane</a>
+            <a th:href="@{/stats}" th:attr="aria-current=${active == 'stats'} ? 'page'">İstatistik</a>
+            <a th:href="@{/categories}" th:attr="aria-current=${active == 'categories'} ? 'page'">Türler</a>
+            <a th:href="@{/media/new}" th:attr="aria-current=${active == 'add'} ? 'page'">Yapım ekle</a>
+        </nav>
+    </div>
+</header>
+
+<!--/* Ft2 — tek satır alt bilgi; veri kaynağı atıfı burada. */-->
+<footer class="foot" th:fragment="footer">
+    <div class="foot__inner">
+        <p class="foot__line"><strong>Seans</strong> — film ve dizi günlüğün.</p>
+        <p class="foot__line foot__line--muted">
+            Dizi verileri ve afişleri
+            <a href="https://www.tvmaze.com" rel="noopener noreferrer">TVmaze</a>,
+            film afişleri <a href="https://www.wikipedia.org" rel="noopener noreferrer">Wikipedia</a> kaynaklıdır.
+        </p>
+    </div>
+</footer>
+
+</body>
+</html>

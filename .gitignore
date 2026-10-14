@@ -1,0 +1,37 @@
+# Derleme çıktısı
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Yerel veritabanı (kullanıcı verisi)
+data/
+*.mv.db
+*.trace.db
+
+# Uçtan uca testler (Node / Playwright)
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/.cache/
+.playwright-cli/
+
+# Tasarım skill'lerinin çalışma dosyaları
+.taste-skill/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+
+# Yedekler ve geçici dosyalar
+_yedek/
+*.log
+*.tmp
+
+# Claude Code: yerel ayarlar (skill dosyaları ve launch.json sürüme dahil edilebilir)
+.claude/settings.local.json
