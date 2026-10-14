@@ -67,7 +67,24 @@ Anchor hue **72° (kehribar)**. Tek vurgu; ekranın ≤ %3'ü. Saf siyah/beyaz y
 | `--color-focus` | `oklch(82% 0.16 72)` | Odak halkası |
 | `--color-danger` | `oklch(72% 0.15 28)` | Yalnızca hata / yıkıcı eylem |
 
-Ölçülmüş kontrast (WCAG 2.x, tarayıcıda): ink/paper **16,5**, ink-2/paper **11,8**, muted/paper **6,6**, muted/paper-2 **5,9**, accent/paper **9,6**, accent-ink/accent **9,2**, focus/paper **10,9**, danger/paper **7,5**.
+Ölçülmüş kontrast (WCAG 2.x; Chrome'da token değerleri tuvale çizilip sRGB'den hesaplandı, 14.10.2026):
+
+| Çift | Koyu | Açık | Eşik |
+| --- | --- | --- | --- |
+| ink / paper | **16,6** | **16,4** | 4,5 |
+| ink-2 / paper | **12,1** | **11,4** | 4,5 |
+| muted / paper | **6,8** | **7,0** | 4,5 |
+| muted / paper-2 | **6,4** | **6,4** | 4,5 |
+| muted / paper-3 | **5,7** | **5,8** | 4,5 |
+| accent / paper | **9,6** | **6,1** | 4,5 |
+| accent / paper-3 (bildirimdeki "Geri al") | **8,0** | **5,1** | 4,5 |
+| birincil düğme metni / dolgusu | **9,2** | **16,4** | 4,5 |
+| focus / paper | **10,9** | **5,6** | 3 |
+| danger / paper | **7,5** | **5,9** | 4,5 |
+| rule-2 / paper (giriş kenarı) | **3,3** | **3,9** | 3 |
+| neutral / paper (yalnızca simge, ≥ 18 px metin) | **3,9** | **4,4** | 3 |
+
+Ölçüm sırasında bulunan ve düzeltilen iki sorun: açık temada kehribar zemine 4,0:1 kalıyordu (`58%` → `48%` açıklık); arama hapındaki "Ctrl K" ipucu 12 px'te `neutral` ile 3,7:1 idi (`muted`'a alındı).
 Elevation: yüzey ne kadar yüksekse o kadar **açık** (stage → paper → paper-2 → paper-3). Koyu yüzeyde gölge/parlama yok; yalnızca yüzen paneller (menü, diyalog) tek dar koyu gölge alır.
 
 **Açık tema** (`:root[data-theme="light"]`, yalnızca kullanıcı seçerse): nötr taş zemin `oklch(96% 0.004 80)`, mürekkep `oklch(20% 0.012 62)`; kehribar yalnızca ince öğelerde (odak, ilerleme, "izleniyor" simgesi); **birincil düğme mürekkep dolgu**.

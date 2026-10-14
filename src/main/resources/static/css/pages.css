@@ -191,7 +191,6 @@ main {
   .spotlight__title {
     font-size: var(--text-xl);
     overflow-wrap: break-word;
-    hyphens: auto;
   }
   .spotlight__next {
     font-size: var(--text-base);
@@ -299,7 +298,7 @@ main {
   .toolbar__status .seg__item > span > span:not(.seg__count) {
     position: absolute;
     width: 1px;
-    height: 1px;
+    height: 1px; /* taste-skill-ignore: görsel olarak gizli metin, çizgi değil */
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -557,7 +556,6 @@ main {
   .detail__title {
     font-size: var(--text-xl);
     overflow-wrap: break-word;
-    hyphens: auto;
   }
   .detail__facts {
     font-size: var(--text-sm);
@@ -938,14 +936,14 @@ legend.form-group__title {
   object-fit: cover;
   border-radius: 2px;
   background: var(--color-paper-3);
-  box-shadow: 0 0 0 2px var(--color-paper);
+  outline: 2px solid var(--color-paper);   /* üst üste binen afişleri ayırır */
 }
 .genre__posters img + img {
   margin-inline-start: calc(-1 * var(--space-2xs));
 }
 .genre:hover .genre__posters img,
 .genre:focus-within .genre__posters img {
-  box-shadow: 0 0 0 2px var(--color-paper-2);
+  outline-color: var(--color-paper-2);
 }
 .genre__posters--empty {
   font-size: var(--text-sm);

@@ -170,7 +170,7 @@
   --color-muted:      oklch(44% 0.010 70);
   --color-ink-2:      oklch(32% 0.012 62);
   --color-ink:        oklch(20% 0.012 62);
-  --color-accent:     oklch(58% 0.13 66);
+  --color-accent:     oklch(48% 0.12 62);   /* 58%'te zemine 4,0:1 kalıyordu; küçük metin için paper-3 üstünde de ≥ 4,5:1 */
   --color-accent-ink: oklch(98% 0.004 80);
   --color-focus:      oklch(50% 0.15 66);
   --color-danger:     oklch(50% 0.17 28);

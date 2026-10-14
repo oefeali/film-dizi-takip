@@ -133,7 +133,7 @@
 .searchpill__kbd {
   margin-inline-start: auto;
   font-size: var(--text-xs);
-  color: var(--color-neutral);
+  color: var(--color-muted);   /* 12 px metin: neutral 3,7:1 kalıyordu, muted ≥ 4,5:1 */
   font-variant-numeric: tabular-nums;
 }
 .nav__add {
@@ -642,7 +642,8 @@ input[type="date"].input {
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--color-paper-2);
-  box-shadow: 0 0 0 var(--rule-hair) var(--color-rule);
+  outline: var(--rule-hair) solid var(--color-rule);   /* baskı kenarı: afişin kâğıttan ayrıldığı ince çerçeve */
+  outline-offset: calc(-1 * var(--rule-hair));
 }
 .frame__img {
   position: absolute;
@@ -1050,7 +1051,7 @@ input[type="date"].input {
   padding: var(--space-3xs);
   border-radius: var(--radius-dialog);
   background: var(--color-paper-3);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-menu); /* taste-skill-ignore: yüzen katman (menü/bildirim/diyalog) */
   animation: menu-in var(--dur-short) var(--ease-out) both;
 }
 .menu__item {
@@ -1273,7 +1274,8 @@ input[type="date"].input {
 }
 .ep.is-next {
   background: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 .ep:hover {
   transform: scale(1.25);
@@ -1310,7 +1312,7 @@ input[type="date"].input {
   border-radius: var(--radius-dialog);
   background: var(--color-paper-3);
   color: var(--color-ink);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-menu); /* taste-skill-ignore: yüzen katman (menü/bildirim/diyalog) */
   font-size: var(--text-sm);
   pointer-events: auto;
   animation: toast-in var(--dur-short) var(--ease-out) both;
@@ -1381,7 +1383,7 @@ input[type="date"].input {
   border-radius: var(--radius-dialog);
   background: var(--color-paper-2);
   color: var(--color-ink);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-menu); /* taste-skill-ignore: yüzen katman (menü/bildirim/diyalog) */
 }
 .palette::backdrop,
 .pick::backdrop {
