@@ -1,8 +1,10 @@
 package com.efeocakli.filmtakip.entity;
 
+import com.efeocakli.filmtakip.domain.EpisodeMap;
 import com.efeocakli.filmtakip.enums.MediaType;
 import com.efeocakli.filmtakip.enums.Platform;
 import com.efeocakli.filmtakip.enums.WatchStatus;
+import com.efeocakli.filmtakip.util.TextFolding;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,56 +13,67 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Yapım varlığı (örnek: Matrix filmi, Breaking Bad dizisi).
- * Her yapım TEK bir türe aittir (Many-To-One). Tür, platform ve izlenme durumu Enum olarak saklanır.
  * <p>
- * Girdi doğrulaması form nesnesinde ({@code MediaForm}) yapılır; varlık yalnızca veriyi ve
- * küçük türetilmiş okuma yardımcılarını taşır. Yeni (v2) sütunlar boş bırakılabilir:
- * eski veritabanları kayıp olmadan güncellenir.
+ * Şema Flyway ile yönetilir ({@code db/migration}); Hibernate yalnızca doğrular ({@code ddl-auto=validate}).
+ * Girdi doğrulaması form nesnesinde ({@code MediaForm}) yapılır; varlık veriyi, tutarlılık için gereken küçük
+ * türetilmiş okuma yardımcılarını ve dizi ilerlemesinin sezon/bölüm hesabını taşır.
+ * <p>
+ * <b>Yumuşak silme:</b> silinen yapımın {@code deletedAt} alanı doldurulur; {@link SQLRestriction} sayesinde
+ * silinmiş kayıtlar tüm sorgularda görünmez. "Geri al" alanı temizler; bir haftadan eski silinmişler kalıcı olarak
+ * temizlenir (bkz. {@code TrashPurger}).
  */
 @Entity
-@Table(name = "media", indexes = {
-        @Index(name = "idx_media_status", columnList = "watch_status"),
-        @Index(name = "idx_media_type", columnList = "media_type"),
-        @Index(name = "idx_media_category", columnList = "category_id")
-})
+@Table(name = "media")
+@SQLRestriction("deleted_at IS NULL")
 public class Media {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** İyimser kilit: aynı kaydın iki sekmeden eşzamanlı güncellenmesinde sonuncunun sessizce ezmesini önler. */
+    @Version
+    private long version;
+
     @Column(nullable = false, length = 150)
     private String title;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "media_type", length = 20)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "media_type", nullable = false, length = 10)
     private MediaType type;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private Platform platform;
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private Platform platform = Platform.DIGER;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "watch_status", length = 20)
-    private WatchStatus watchStatus;
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "watch_status", nullable = false, length = 12)
+    private WatchStatus watchStatus = WatchStatus.IZLENECEK;
 
     /** 1–10 arası kişisel puan (isteğe bağlı). */
     private Integer rating;
 
-    // ---- Künye (v2) ----
+    // ---- Künye ----
 
     @Column(name = "release_year")
     private Integer releaseYear;
@@ -77,7 +90,7 @@ public class Media {
     @Column(name = "cast_members", length = 300)
     private String castMembers;
 
-    // ---- Dizi ilerlemesi (v2) ----
+    // ---- Dizi ilerlemesi ----
 
     private Integer seasons;
 
@@ -87,7 +100,11 @@ public class Media {
     @Column(name = "episodes_watched")
     private Integer episodesWatched;
 
-    // ---- Kişisel kayıt (v2) ----
+    /** Sezon başına bölüm sayıları, virgülle ayrılmış ("10,10,8"); bilinmiyorsa boş. */
+    @Column(name = "season_episodes", length = 400)
+    private String seasonEpisodes;
+
+    // ---- Kişisel kayıt ----
 
     @Column(name = "watched_on")
     private LocalDate watchedOn;
@@ -103,15 +120,32 @@ public class Media {
     @Column(name = "poster_url", length = 500)
     private String posterUrl;
 
+    /** Detay sayfasının sahne görseli (geniş kare); bilinmiyorsa boş. */
+    @Column(name = "backdrop_url", length = 500)
+    private String backdropUrl;
+
     @Column(length = 1000)
     private String description;
 
-    @Column(name = "created_at")
+    /** Harici katalog kimliği ("tvmaze:169", "wikidata:Q25188"); elle eklenenlerde boş. */
+    @Column(name = "external_id", length = 40)
+    private String externalId;
+
+    /** Türkçe-duyarlı arama anahtarı (başlık + yönetmen + oyuncular, katlanmış); her kayıtta yeniden hesaplanır. */
+    @Column(name = "search_text", length = 700)
+    private String searchText;
+
+    // ---- Denetim ----
+
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     /** Son güncelleme; ana sayfadaki "Devam ediyorsun" sıralaması için. */
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
@@ -120,6 +154,10 @@ public class Media {
     public Media() {
     }
 
+    /**
+     * Zaman damgaları servis katmanında enjekte edilen {@code Clock} ile yazılır (test edilebilirlik);
+     * burada yalnızca boş kalmasınlar diye yedek değer verilir. Arama anahtarı her yazımda yeniden hesaplanır.
+     */
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
@@ -129,11 +167,20 @@ public class Media {
         if (updatedAt == null) {
             updatedAt = now;
         }
+        refreshSearchText();
     }
 
     @PreUpdate
     void onUpdate() {
-        updatedAt = Instant.now();
+        refreshSearchText();
+    }
+
+    private void refreshSearchText() {
+        String folded = TextFolding.fold(String.join(" ",
+                title == null ? "" : title,
+                director == null ? "" : director,
+                castMembers == null ? "" : castMembers));
+        searchText = folded.length() > 700 ? folded.substring(0, 700) : folded;
     }
 
     // ---- Türetilmiş okuma yardımcıları (veritabanına yazılmaz) ----
@@ -158,6 +205,18 @@ public class Media {
         return Math.min(100, (int) Math.round(100.0 * getWatchedEpisodeCount() / episodesTotal));
     }
 
+    /** Sezon başına bölüm sayıları; bilinmiyorsa boş liste. */
+    @Transient
+    public List<Integer> getSeasonEpisodeCounts() {
+        return EpisodeMap.parse(seasonEpisodes);
+    }
+
+    /** Sezon/bölüm haritası (bilinmiyorsa boş harita): izleme konumu ve "sıradaki bölüm" hesabı. */
+    @Transient
+    public EpisodeMap getEpisodeMap() {
+        return new EpisodeMap(getSeasonEpisodeCounts(), getWatchedEpisodeCount());
+    }
+
     /**
      * Toplam izleme süresi (dakika): izlenen filmin süresi ya da dizide izlenen bölüm × bölüm süresi.
      * İzlenmemiş yapımlar 0 döner.
@@ -173,10 +232,17 @@ public class Media {
         return watchStatus == WatchStatus.IZLENDI ? runtimeMinutes : 0;
     }
 
+    @Transient
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
     // ---- Getter / Setter ----
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public long getVersion() { return version; }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
@@ -214,6 +280,9 @@ public class Media {
     public Integer getEpisodesWatched() { return episodesWatched; }
     public void setEpisodesWatched(Integer episodesWatched) { this.episodesWatched = episodesWatched; }
 
+    public String getSeasonEpisodes() { return seasonEpisodes; }
+    public void setSeasonEpisodes(String seasonEpisodes) { this.seasonEpisodes = seasonEpisodes; }
+
     public LocalDate getWatchedOn() { return watchedOn; }
     public void setWatchedOn(LocalDate watchedOn) { this.watchedOn = watchedOn; }
 
@@ -226,14 +295,25 @@ public class Media {
     public String getPosterUrl() { return posterUrl; }
     public void setPosterUrl(String posterUrl) { this.posterUrl = posterUrl; }
 
+    public String getBackdropUrl() { return backdropUrl; }
+    public void setBackdropUrl(String backdropUrl) { this.backdropUrl = backdropUrl; }
+
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getExternalId() { return externalId; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+
+    public String getSearchText() { return searchText; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
