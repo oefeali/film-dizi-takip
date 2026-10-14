@@ -638,6 +638,7 @@ input[type="date"].input {
 .frame {
   position: relative;
   display: block;
+  container-type: inline-size;   /* karo başlığı karo genişliğine göre ölçeklenir */
   aspect-ratio: var(--poster-ratio);
   overflow: hidden;
   border-radius: var(--radius-card);
@@ -678,11 +679,11 @@ input[type="date"].input {
 .frame__title {
   font-family: var(--font-display);
   font-weight: var(--display-weight);
-  font-size: var(--text-base);
+  font-size: clamp(0.75rem, 11cqi, var(--text-base));
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-display);
   color: var(--color-ink-2);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ════════════════════════════ Poster kartı (2 satır) ════════════════════════════ */
@@ -839,6 +840,10 @@ input[type="date"].input {
 }
 .resume__thumb {
   display: block;
+}
+/* Küçük afişsiz karoda yalnızca baş harf: başlık zaten yanında yazılı, dar karoda sözcük ortasından bölünürdü */
+.resume__thumb .frame__title {
+  display: none;
 }
 .resume__body {
   display: grid;
