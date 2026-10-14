@@ -40,10 +40,14 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme [An
 
 ### Kaldırıldı
 - Bootstrap ve CDN bağımlılıkları; Google Fonts.
+- Depodan telifli görsel içeren eski ekran görüntüleri ve geliştirici araç dosyaları (`.claude/`).
+
+### Lisans
+- MIT Lisansı eklendi.
 
 ## [1.0.0] — 2026-10-06
 
 Ders projesinin ilk sürümü (taban çizgisi): Spring Boot 3.3.5, Thymeleaf, Bootstrap, H2; film/dizi ve tür yönetimi.
 
-[2.0.0]: ../../compare/v1.0.0...v2.0.0
-[1.0.0]: ../../releases/tag/v1.0.0
+[2.0.0]: https://github.com/oefeali/film-dizi-takip/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/oefeali/film-dizi-takip/releases/tag/v1.0.0

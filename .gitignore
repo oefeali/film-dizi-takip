@@ -33,5 +33,5 @@ _yedek/
 *.log
 *.tmp
 
-# Claude Code: yerel ayarlar (skill dosyaları ve launch.json sürüme dahil edilebilir)
-.claude/settings.local.json
+# Claude Code ve tasarım skill'leri: geliştirici araçları, ürünün parçası değil
+.claude/

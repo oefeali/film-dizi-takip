@@ -9,6 +9,8 @@
 | ![Dizi sayfası](docs/ekran-goruntuleri/dizi.jpg) | ![İstatistikler](docs/ekran-goruntuleri/istatistikler.jpg) |
 | ![Kütüphane](docs/ekran-goruntuleri/kutuphane.jpg) | ![Türler](docs/ekran-goruntuleri/turler.jpg) |
 
+<sub>Ekran görüntülerinde film afişleri telif nedeniyle gösterilmemiştir; uygulamanın afişsiz yapımlar için kullandığı tipografik karolar görünür. Uygulamada afişler kaynaklarından bağlantıyla yüklenir.</sub>
+
 ## Özellikler
 
 - **Kütüphane:** afiş ya da liste görünümü; biçim, durum, tür, platform ve favoriye göre süzme; Türkçe karakter duyarsız arama.
@@ -23,6 +25,8 @@
 Gereksinim: Java 17 ya da üstü.
 
 ```bash
+git clone https://github.com/oefeali/film-dizi-takip.git
+cd film-dizi-takip
 ./mvnw spring-boot:run
 ```
 
@@ -65,6 +69,13 @@ Java 17 · Spring Boot 4.1 (Web MVC, Data JPA, Validation, Actuator) · Thymelea
 | [İncelemeler](docs/incelemeler/durum.md) | Bağımsız incelemeler ve bulguların kapanış durumu |
 | [Katkı rehberi](CONTRIBUTING.md) · [Değişiklik günlüğü](CHANGELOG.md) | |
 
-## Veri kaynakları ve lisanslar
+## Lisans
 
-Dizi verileri TVmaze'den ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), film verileri Wikipedia ve Wikidata'dan alınır. Fraunces ve Geist yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`src/main/resources/static/fonts/OFL-*.txt`). Afiş görselleri kaynaklarındaki sahiplerine aittir ve yalnızca kişisel kullanım için bağlantıyla gösterilir.
+Kaynak kod [MIT Lisansı](LICENSE) ile dağıtılır. © 2026 Efe Ali Ocaklı.
+
+Dizi verileri TVmaze'den ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), film verileri Wikipedia ve Wikidata'dan çalışma anında alınır; depoda bu kaynaklardan yalnızca olgusal veriler (yıl, sezon ve bölüm sayıları, kimlikler) ve görsel **bağlantıları** bulunur. Afiş ve sahne görselleri kaynaklarındaki hak sahiplerine aittir; depoda kopyaları yoktur. Fraunces ve Geist yazı tipleri SIL Open Font License 1.1 ile dağıtılır (`src/main/resources/static/fonts/OFL-*.txt`).
+
+## Emeği geçenler
+
+- **Efe Ali Ocaklı:** proje sahibi; ilk sürüm (1.0.0, Java dersi projesi)
+- Sürüm 2.0.0'daki yeniden tasarım, test ve belgeler: bkz. [CHANGELOG](CHANGELOG.md) ve commit geçmişi
