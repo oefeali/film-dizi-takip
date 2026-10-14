@@ -216,8 +216,9 @@
     gap: var(--space-3xs);
   }
   /* Mobil: üç düğme aynı biçimde — ara, ekle, menü */
-  .searchpill,
-  .nav__add {
+  /* .nav öneki: aşağıda tanımlanan .btn kurallarını (aynı özgüllük, sonra gelir) geçmek için */
+  .nav .searchpill,
+  .nav .nav__add {
     width: var(--hit-min);
     min-width: 0;
     height: var(--hit-min);

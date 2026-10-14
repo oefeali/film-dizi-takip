@@ -47,6 +47,11 @@ public record LibraryStats(long total,
         public double shareOf(long sum) {
             return sum <= 0 ? 0 : 100.0 * count / sum;
         }
+
+        /** {@link #shareOf} yuvarlanmış hali (0–100); şablonda data-p için. */
+        public int sharePercent(long sum) {
+            return (int) Math.round(shareOf(sum));
+        }
     }
 
     /** Aylık etkinlik: "Eki", "Kas"… kısa ay adı, yıl ve o ay bitirilen yapım sayısı. */
@@ -63,6 +68,18 @@ public record LibraryStats(long total,
 
     public static long sumCount(List<Bucket> buckets) {
         return buckets.stream().mapToLong(Bucket::count).sum();
+    }
+
+    public long categoryMax() {
+        return maxCount(byCategory);
+    }
+
+    public long decadeMax() {
+        return maxCount(byDecade);
+    }
+
+    public long platformSum() {
+        return sumCount(byPlatform);
     }
 
     public long monthsMax() {

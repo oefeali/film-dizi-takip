@@ -1,5 +1,6 @@
-/* Seans — çekirdek yardımcılar: DOM kısayolları, fetch sarmalayıcı, bildirimler (toast), kırık afiş yedeği ve
- * silme sonrası "Geri al". Sınıf betikleri tek bir ad alanında (window.Seans) birleşir; derleme adımı yoktur. */
+/* Seans — çekirdek yardımcılar: DOM kısayolları, JSON isteği, bildirimler (toast), kırık afiş yedeği ve
+ * "işaretçiyle anında, klavyede onayla" kayıt modeli. Sayfa betikleri tek bir ad alanında (window.Seans) birleşir;
+ * derleme adımı yoktur. Satır içi stil ve olay özniteliği kullanılmaz (CSP: script-src/style-src 'self'). */
 (function () {
   'use strict';
 
@@ -23,66 +24,83 @@
   /* Arama katlama: sunucudaki TextFolding ile aynı mantık (aksansız, küçük harf, noktalamasız). */
   S.fold = function (text) {
     return String(text || '')
+      .replace(/[ıİ]/g, 'i')
       .normalize('NFD').replace(/\p{M}+/gu, '')
-      .replace(/[ıİ]/g, 'i').replace(/['’‘]/g, '')
+      .replace(/['’‘]/g, '')
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim();
   };
 
-  /* JSON isteği. Hata gövdesindeki "detail" alanı kullanıcıya gösterilecek mesajdır. */
+  S.number = new Intl.NumberFormat('tr-TR');
+
+  /* Yüzdeye bağlı genişlik/yükseklik: satır içi stil yerine data-p (percent.css). */
+  S.setPercent = function (el, p) {
+    if (el) { el.setAttribute('data-p', String(Math.max(0, Math.min(100, Math.round(p || 0))))); }
+  };
+
+  /* JSON isteği. Değiştirici uçlar yalnızca application/json kabul eder; gövdesiz eylemlerde {} gönderilir.
+   * Hata gövdesi RFC 9457 Problem Details: "detail" kullanıcıya gösterilecek mesajdır, "code" makine içindir. */
   S.api = async function (method, url, body) {
     var options = { method: method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
-    if (body !== undefined) {
+    if (method !== 'GET') {
       options.headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
+      options.body = JSON.stringify(body === undefined ? {} : body);
     }
     var response;
     try {
       response = await fetch(url, options);
     } catch (e) {
-      throw new Error('Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.');
+      throw new Error('Sunucuya ulaşılamadı. Uygulamanın çalıştığından emin olup tekrar dene.');
     }
     if (!response.ok) {
-      var detail = '';
-      try { var problem = await response.json(); detail = problem.detail || problem.title || ''; } catch (e) { /* gövde yok */ }
-      throw new Error(detail || 'İşlem tamamlanamadı. Daha sonra tekrar dene.');
+      var problem = {};
+      try { problem = await response.json(); } catch (e) { /* gövde yok */ }
+      var error = new Error(problem.detail || problem.title || 'İşlem tamamlanamadı. Sayfayı yenileyip tekrar dene.');
+      error.status = response.status;
+      error.code = problem.code;
+      throw error;
     }
     return response.status === 204 ? null : response.json();
   };
 
   /* ───── Bildirim (toast) ─────
-   * Sessiz başarı: yalnızca "Geri al" gereken ve hata durumlarında kullanılır. Köşede sabit; mevcutlar kaymaz. */
+   * Sessiz başarı: yalnızca "Geri al" gereken ve hata durumlarında kullanılır. Köşede sabit; mevcutlar kaymaz.
+   * Hatalar kullanıcı kapatana dek kalır; diğerleri 10 sn (üzerine gelince/odakta durur). */
   var activeUndo = null;
 
   S.toast = function (options) {
     var host = S.$('#toasts');
     if (!host) { return null; }
+    var isError = options.tone === 'error';
     var el = document.createElement('div');
-    el.className = 'toast' + (options.tone === 'error' ? ' toast--error' : '');
-    var message = document.createElement('span');
+    el.className = 'toast' + (isError ? ' toast--error' : '');
+    if (isError) { el.setAttribute('role', 'alert'); }
+    var message = document.createElement('p');
     message.className = 'toast__msg';
     message.textContent = options.message;
     el.appendChild(message);
 
     var closed = false;
     var timer = null;
-    var timeout = options.timeout === undefined ? 8000 : options.timeout;
+    var timeout = options.timeout === undefined ? 10000 : options.timeout;
 
     function close() {
       if (closed) { return; }
       closed = true;
       clearTimeout(timer);
       if (activeUndo && activeUndo.el === el) { activeUndo = null; }
+      var hadFocus = el.contains(document.activeElement);
       el.classList.add('is-leaving');
       var remove = function () { if (el.parentNode) { el.parentNode.removeChild(el); } };
       el.addEventListener('animationend', remove, { once: true });
-      setTimeout(remove, 400);
+      setTimeout(remove, 300);
+      if (hadFocus && options.returnFocus && document.contains(options.returnFocus)) { options.returnFocus.focus(); }
     }
 
     function arm() {
       clearTimeout(timer);
-      if (timeout) { timer = setTimeout(close, timeout); }
+      if (timeout && !isError) { timer = setTimeout(close, timeout); }
     }
 
     if (options.action) {
@@ -90,12 +108,14 @@
       button.type = 'button';
       button.className = 'toast__action';
       button.textContent = options.action.label;
-      button.addEventListener('click', function () { close(); options.action.run(); });
+      var run = function () { close(); options.action.run(); };
+      button.addEventListener('click', run);
       el.appendChild(button);
-      activeUndo = { el: el, run: function () { close(); options.action.run(); } };
+      if (activeUndo) { activeUndo.close(); }
+      activeUndo = { el: el, run: run, close: close };
     }
 
-    if (options.tone === 'error' || options.dismissible) {
+    if (isError || options.dismissible) {
       var x = document.createElement('button');
       x.type = 'button';
       x.className = 'icon-btn';
@@ -106,11 +126,11 @@
     }
 
     host.appendChild(el);
-    if (options.tone !== 'error') { arm(); }                      // hatalar kullanıcı kapatana dek kalır
+    arm();
     el.addEventListener('mouseenter', function () { clearTimeout(timer); });
     el.addEventListener('focusin', function () { clearTimeout(timer); });
-    el.addEventListener('mouseleave', function () { if (options.tone !== 'error') { arm(); } });
-    el.addEventListener('focusout', function () { if (options.tone !== 'error') { arm(); } });
+    el.addEventListener('mouseleave', arm);
+    el.addEventListener('focusout', function (e) { if (!el.contains(e.relatedTarget)) { arm(); } });
 
     return { dismiss: close, el: el };
   };
@@ -119,77 +139,70 @@
     S.toast({ message: (error && error.message) || 'İşlem tamamlanamadı.', tone: 'error' });
   };
 
+  function typing(target) {
+    return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+  }
+  S.isTyping = typing;
+
   /* Ctrl/⌘ + Z: görünür bir "Geri al" bildirimi varsa onu tetikler (metin alanlarında yerel geri almaya dokunmaz). */
   document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || (e.key !== 'z' && e.key !== 'Z')) { return; }
-    var t = e.target;
-    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { return; }
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) { return; }
+    if (typing(e.target)) { return; }
     if (activeUndo) { e.preventDefault(); activeUndo.run(); }
   });
+
+  /* ───── Kayıt modeli: işaretçiyle seçince hemen, klavyede okla gezinirken DEĞİL ─────
+   * Radyo gruplarında ok tuşları seçimi taşır; kayıt/gezinme ancak Space/Enter ile ya da odak gruptan çıkınca olur
+   * (WCAG 3.2.2 "Girişte değişiklik"). Onay kutusu ve açılır listeler (işaretçiyle) hemen kaydedilir. */
+  S.onCommit = function (root, handler) {
+    var pointerAt = 0;
+    var pending = null;
+
+    function commit(target) {
+      pending = null;
+      handler(target);
+    }
+
+    root.addEventListener('pointerdown', function () { pointerAt = Date.now(); }, true);
+    root.addEventListener('change', function (e) {
+      var t = e.target;
+      var byPointer = Date.now() - pointerAt < 1500;
+      pointerAt = 0;
+      if (byPointer || t.type === 'checkbox') { commit(t); } else { pending = t; }
+    });
+    root.addEventListener('keyup', function (e) {
+      if (pending && (e.key === 'Enter' || e.key === ' ')) { commit(pending); }
+    });
+    root.addEventListener('focusout', function (e) {
+      if (!pending || e.target !== pending) { return; }
+      var next = e.relatedTarget;
+      if (next && next.name && next.name === pending.name && next.type === 'radio') { return; }   // aynı grupta gezinme
+      commit(pending);
+    });
+  };
 
   /* ───── Kırık / afişsiz görsel: tipografik karoya düş ─────
    * Satır içi onerror yok (CSP). Hata olayı kabarmaz, bu yüzden yakalama aşamasında dinlenir. */
   function markMissing(img) {
-    var frame = img.closest('.poster__frame');
-    if (frame) { frame.classList.add('is-missing'); }
+    var frame = img.closest('.frame');
+    if (frame) { frame.classList.add('is-missing'); } else { img.classList.add('is-missing'); }
   }
 
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'IMG' && t.classList.contains('poster__img')) { markMissing(t); }
+    if (t && t.tagName === 'IMG') { markMissing(t); }
   }, true);
 
   function sweepImages() {
-    S.$$('img.poster__img').forEach(function (img) {
+    S.$$('img').forEach(function (img) {
       if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { markMissing(img); }
     });
   }
 
-  /* ───── Silme sonrası "Geri al" (sayfalar arası) ─────
-   * Detay sayfası silmeden sonra kütüphaneye yönlenir; anlık görüntü sessionStorage'da taşınır. */
-  var UNDO_KEY = 'seans-undo-delete';
-
-  S.rememberDeletion = function (snapshot, title) {
-    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ snapshot: snapshot, title: title, at: Date.now() })); } catch (e) { /* yok say */ }
-  };
-
-  S.restoreDeleted = async function (snapshot) {
-    var created = await S.api('POST', '/api/media/restore-deleted', snapshot);
-    return created;
-  };
-
-  function showPendingUndo() {
-    var raw = null;
-    try { raw = sessionStorage.getItem(UNDO_KEY); sessionStorage.removeItem(UNDO_KEY); } catch (e) { return; }
-    if (!raw) { return; }
-    var pending;
-    try { pending = JSON.parse(raw); } catch (e) { return; }
-    var age = Date.now() - pending.at;
-    if (!pending.snapshot || age > 8000) { return; }
-    S.toast({
-      message: '“' + pending.title + '” silindi.',
-      timeout: 8000 - age,
-      action: {
-        label: 'Geri al',
-        run: async function () {
-          try {
-            var created = await S.restoreDeleted(pending.snapshot);
-            window.location.href = created.url;
-          } catch (e) { S.errorToast(e); }
-        }
-      }
-    });
-  }
-
-  function init() {
-    sweepImages();
-    showPendingUndo();
-  }
-
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', sweepImages);
   } else {
-    init();
+    sweepImages();
   }
   window.addEventListener('load', sweepImages);
 })();

@@ -51,7 +51,7 @@
                     <span class="muted" th:text="${@fmt.meta(m, true)}">2023 · HBO Max</span>
                 </p>
                 <div class="spotlight__progress" th:if="${m.series and m.episodesTotal != null}">
-                    <span class="progress" role="img" th:aria-label="'İlerleme: ' + ${@fmt.episodes(m)}">
+                    <span class="progress" role="img" th:with="eps=${@fmt.episodes(m)}" th:aria-label="'İlerleme: ' + ${eps}">
                         <span class="progress__bar" th:data-p="${m.progressPercent}"></span>
                     </span>
                     <span class="num muted" data-episodes th:text="${@fmt.episodes(m)}">9/16 bölüm</span>

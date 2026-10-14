@@ -10,7 +10,8 @@
 */-->
 <span class="frame" th:fragment="frame(m, eager)" th:classappend="${m.posterUrl == null} ? 'frame--none'">
     <img class="frame__img" th:if="${m.posterUrl != null}"
-         th:src="${@fmt.thumb(m.posterUrl)}" th:srcset="${@fmt.srcset(m.posterUrl)}"
+         th:with="thumb=${@fmt.thumb(m.posterUrl)}, set=${@fmt.srcset(m.posterUrl)}"
+         th:src="${thumb}" th:srcset="${set}"
          sizes="(min-width: 64rem) 10rem, (min-width: 40rem) 22vw, 45vw"
          th:alt="${m.title} + ' afişi'" width="210" height="315"
          th:loading="${eager} ? 'eager' : 'lazy'" th:fetchpriority="${eager} ? 'high' : 'auto'"
@@ -35,7 +36,7 @@
 */-->
 <li class="card" th:fragment="poster(m, variant, today)"
     th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
-    th:data-search="${@fmt.searchText(m)}" th:classappend="${m.favorite} ? 'is-fav'">
+    th:with="search=${@fmt.searchText(m)}" th:data-search="${search}" th:classappend="${m.favorite} ? 'is-fav'">
 
     <a class="card__thumb" th:href="@{/media/{id}(id=${m.id})}" tabindex="-1" aria-hidden="true">
         <span th:replace="~{fragments/cards :: frame(${m}, false)}"></span>
@@ -81,7 +82,7 @@
         <p class="resume__next" th:unless="${m.series}"><span class="muted" th:text="${@fmt.meta(m, false)}">2014 · Netflix</span></p>
         <div class="resume__foot">
             <span class="progress" th:if="${m.series and m.episodesTotal != null}" role="img"
-                  th:aria-label="'İlerleme: ' + ${@fmt.episodes(m)}">
+                  th:with="eps=${@fmt.episodes(m)}" th:aria-label="'İlerleme: ' + ${eps}">
                 <span class="progress__bar" th:data-p="${m.progressPercent}"></span>
             </span>
             <button class="btn btn--ghost btn--sm resume__btn" type="button" data-action="next-episode" th:if="${m.series}"
@@ -99,7 +100,7 @@
 <!--/* Liste görünümü satırı (kütüphane, yoğun tablo). */-->
 <tr class="row" th:fragment="row(m)"
     th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
-    th:data-search="${@fmt.searchText(m)}">
+    th:with="search=${@fmt.searchText(m)}" th:data-search="${search}">
     <td class="row__thumb">
         <span th:replace="~{fragments/cards :: frame(${m}, false)}"></span>
     </td>

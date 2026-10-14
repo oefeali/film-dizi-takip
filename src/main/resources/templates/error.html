@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<!--/* Hata sayfası: ne oldu · neden · ne yapmalı. Hem denetleyici hata yöneticisinden (errorStatus/errorTitle/errorMessage)
-     hem de Spring Boot'un /error yolundan (status) beslenir. Boot'un ham "message" alanı gösterilmez. */-->
+<!--/*
+  Hata sayfası: ne oldu · neden · ne yapmalı. İki kaynaktan beslenir:
+  - sayfa denetleyicilerinin hata yöneticisi (errorStatus / errorTitle / errorMessage),
+  - Spring Boot'un /error yolu (status). Boot'un ham "error"/"message" alanları kullanıcıya gösterilmez.
+*/-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout('Hata', '', ~{::main}, ~{})}">
 <head><title>Hata</title></head>
@@ -9,20 +12,25 @@
 <main id="main" class="container error-page"
       th:with="code=${errorStatus != null} ? ${errorStatus} : (${status != null} ? ${status} : 500)">
 
-    <p class="error-page__code" th:text="${code}">404</p>
+    <p class="error-page__code num" aria-hidden="true" th:text="${code}">404</p>
 
-    <h1 th:text="${errorTitle != null} ? ${errorTitle}
-                 : (${code == 404} ? 'Sayfa bulunamadı'
-                 : (${code == 400} ? 'İstek anlaşılamadı'
-                 : (${code == 403} ? 'Bu işleme izin verilmedi' : 'Beklenmeyen bir hata oluştu')))">Sayfa bulunamadı</h1>
+    <div class="error-page__text">
+        <h1 th:text="${errorTitle != null} ? ${errorTitle}
+                     : (${code == 404} ? 'Sayfa bulunamadı'
+                     : (${code == 400} ? 'İstek anlaşılamadı'
+                     : (${code == 403} ? 'Bu işleme izin verilmedi'
+                     : (${code == 405} ? 'Bu adres bu şekilde açılamaz' : 'Beklenmeyen bir hata oluştu'))))">Sayfa bulunamadı</h1>
 
-    <p th:text="${errorMessage != null} ? ${errorMessage}
-                : (${code == 404} ? 'Aradığın adres mevcut değil. Silinmiş ya da yanlış yazılmış olabilir.'
-                : 'İşlem tamamlanamadı. Sayfayı yenile; sorun sürerse uygulamayı yeniden başlat.')">Açıklama</p>
+        <p th:text="${errorMessage != null} ? ${errorMessage}
+                    : (${code == 404} ? 'Aradığın adres mevcut değil. Silinmiş ya da yanlış yazılmış olabilir.'
+                    : (${code == 403} ? 'İstek başka bir siteden geldiği için reddedildi. Sayfayı yenileyip uygulamanın içinden tekrar dene.'
+                    : (${code == 400 or code == 405} ? 'Adres ya da gönderilen bilgiler beklenen biçimde değil. Uygulamadaki bağlantıları kullan.'
+                    : 'İşlem tamamlanamadı. Sayfayı yenile; sorun sürerse uygulamayı yeniden başlat.')))">Açıklama</p>
 
-    <div class="error-page__actions">
-        <a class="btn btn--primary" th:href="@{/}"><span>Ana sayfaya dön</span></a>
-        <a class="btn btn--ghost" th:href="@{/media}"><span>Kütüphaneye git</span></a>
+        <div class="error-page__actions">
+            <a class="btn btn--primary" th:href="@{/}"><span>Ana sayfaya dön</span></a>
+            <a class="link-arrow" th:href="@{/media}"><span>Kütüphane</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </div>
     </div>
 </main>
 
