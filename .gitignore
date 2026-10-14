@@ -35,3 +35,6 @@ _yedek/
 
 # Claude Code ve tasarım skill'leri: geliştirici araçları, ürünün parçası değil
 .claude/
+
+# Hallmark tasarım aracının çalışma kayıtları (kararların kendisi design.md içinde)
+.hallmark/

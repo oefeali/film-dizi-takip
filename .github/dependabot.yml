@@ -1,19 +1,32 @@
 version: 2
 updates:
+  # Java bağımlılıkları: yama ve minör sürümler tek bir toplu PR olarak önerilir.
+  # MAJOR sürümler (ör. Spring Boot 4 -> 5) uygulama kodu ve yapılandırmayla birlikte elle taşınmalıdır;
+  # Dependabot'un tek başına açtığı PR derlenmez, bu yüzden yok sayılır.
   - package-ecosystem: maven
-    directory: /
+    directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    groups:
+      java-dependencies:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
-    directory: /e2e
+    directory: "/e2e"
     schedule:
       interval: monthly
   - package-ecosystem: github-actions
-    directory: /
+    directory: "/"
     schedule:
       interval: monthly
+  # Docker: imajlar projenin hedeflediği Java 17 LTS'te kalır (Dockerfile, pom.xml `java.version`).
+  # `17-jdk-jammy` / `17-jre-jammy` kayan etiketlerdir: yeniden derlemede yamalar kendiliğinden gelir.
+  # Java'yı yükseltmek bilinçli bir karardır; Dependabot'un imaj sürümü atlamaları (17 -> 25) yok sayılır.
   - package-ecosystem: docker
-    directory: /
+    directory: "/"
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "eclipse-temurin"

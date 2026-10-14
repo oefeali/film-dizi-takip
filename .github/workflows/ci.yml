@@ -83,6 +83,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: docker-compose.yml doğrula
+        run: docker compose config --quiet
       - name: İmajı derle
         run: docker build -t seans:ci .
       - name: Duman testi

@@ -35,9 +35,13 @@ java -jar target/film-dizi-takip-2.0.0.jar
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
+**Başlatıcılar:** Windows'ta `baslat.bat` dosyasına çift tıklamak, Linux/macOS'ta `./baslat.sh` gerekirse jar'ı derler, uygulamayı başlatır ve
+tarayıcıyı açar. `make help` sık kullanılan komutları listeler.
+
 **Docker:**
 
 ```bash
+docker compose up --build                    # ya da:
 docker build -t seans:2.0.0 .
 docker run -d --name seans -p 127.0.0.1:8080:8080 -v seans-data:/data seans:2.0.0
 ```
