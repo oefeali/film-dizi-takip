@@ -1,6 +1,6 @@
-/* Seans — istatistik sayfası: dev rakam için tek animasyon ("sayı belirme", Stat-Led makro yapısının varsayılan hareketi).
- * 0'dan hedef değere 1,4 sn içinde, --ease-out eğrisiyle sayar. Azaltılmış harekette animasyon yok; son değer doğrudan görünür.
- * Ekran okuyucu için sayı kapsayıcısındaki aria-label zaten son değeri söyler (her adım anons edilmez). */
+/* Seans — istatistikler: dev rakam bir kez sayar (Stat-Led makro yapısının tek hareketi).
+ * 0'dan hedefe 1,2 sn, ease-out. Azaltılmış harekette animasyon yok. Ekran okuyucu her adımı duymaz:
+ * sayı kapsayıcısının aria-label'ı son değeri taşır, sayan öğe aria-hidden'dır. */
 (function () {
   'use strict';
 
@@ -11,8 +11,7 @@
   var target = parseInt(el.getAttribute('data-count-to'), 10);
   if (!isFinite(target) || target <= 0 || S.reducedMotion()) { return; }
 
-  var format = new Intl.NumberFormat('tr-TR');
-  var duration = 1400;
+  var duration = 1200;
   var start = null;
 
   function easeOut(p) { return 1 - Math.pow(1 - p, 4); }
@@ -20,7 +19,7 @@
   function step(timestamp) {
     if (start === null) { start = timestamp; }
     var p = Math.min(1, (timestamp - start) / duration);
-    el.textContent = format.format(Math.round(target * easeOut(p)));
+    el.textContent = S.number.format(Math.round(target * easeOut(p)));
     if (p < 1) { requestAnimationFrame(step); }
   }
 

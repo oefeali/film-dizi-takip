@@ -1,0 +1,12 @@
+target/
+data/
+_yedek/
+e2e/
+docs/
+.git/
+.idea/
+.vscode/
+.claude/
+.playwright-cli/
+.taste-skill/
+*.log

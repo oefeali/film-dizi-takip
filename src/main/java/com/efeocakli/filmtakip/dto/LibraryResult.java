@@ -8,14 +8,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Kütüphane sorgusunun sonucu: görüntülenecek yapımlar + sekmelerdeki sayılar.
- * Durum sayıları "durum hariç tüm süzgeçler" için, tür sayıları "tür hariç tüm süzgeçler" için hesaplanır;
+ * Kütüphane sorgusunun sonucu: bu sayfada görüntülenecek yapımlar, sayfalama bilgisi ve sekmelerdeki sayılar.
+ * Durum sayıları "durum hariç tüm süzgeçler" için, biçim sayıları "biçim hariç tüm süzgeçler" için hesaplanır;
  * böylece bir sekmeye tıklamadan önce içinde kaç yapım olduğu bilinir.
+ *
+ * @param items      bu sayfadaki yapımlar
+ * @param totalItems süzgeçlerin tamamına uyan yapım sayısı (tüm sayfalar)
+ * @param page       1'den başlayan sayfa numarası (geçerli aralığa sıkıştırılmış)
+ * @param pageSize   sayfa başına yapım
  */
 public record LibraryResult(List<Media> items,
+                            long totalItems,
+                            int page,
+                            int pageSize,
                             Map<WatchStatus, Long> statusCounts,
-                            Map<MediaType, Long> typeCounts,
-                            long scopeTotal) {
+                            Map<MediaType, Long> typeCounts) {
 
     public long statusCount(WatchStatus status) {
         return statusCounts.getOrDefault(status, 0L);
@@ -25,13 +32,34 @@ public record LibraryResult(List<Media> items,
         return typeCounts.getOrDefault(type, 0L);
     }
 
-    /** "Tümü" sekmesindeki sayı: tür süzgeci olmadan toplam. */
+    /** Biçim süzgeci olmadan toplam ("Tümü"). */
     public long typeTotal() {
         return typeCounts.values().stream().mapToLong(Long::longValue).sum();
     }
 
-    /** "Tümü" durum sekmesindeki sayı: durum süzgeci olmadan toplam. */
+    /** Durum süzgeci olmadan toplam ("Tümü"). */
     public long statusTotal() {
         return statusCounts.values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    public int totalPages() {
+        return pageSize <= 0 ? 1 : (int) Math.max(1, (totalItems + pageSize - 1) / pageSize);
+    }
+
+    public boolean hasPrevious() {
+        return page > 1;
+    }
+
+    public boolean hasNext() {
+        return page < totalPages();
+    }
+
+    /** Bu sayfadaki ilk yapımın genel sırası (1'den başlar); boş sonuçta 0. */
+    public long firstIndex() {
+        return items.isEmpty() ? 0 : (long) (page - 1) * pageSize + 1;
+    }
+
+    public long lastIndex() {
+        return items.isEmpty() ? 0 : firstIndex() + items.size() - 1;
     }
 }

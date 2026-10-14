@@ -34,9 +34,12 @@ public record SeedData(List<SeedCategory> categories, List<SeedMedia> media) {
                             Integer seasons,
                             Integer episodes,
                             Integer episodesWatched,
+                            String seasonEpisodes,
                             String description,
                             String notes,
                             String poster,
+                            String backdrop,
+                            String externalId,
                             LocalDate watchedOn) {
     }
 }

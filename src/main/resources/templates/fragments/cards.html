@@ -4,94 +4,123 @@
 
 <!--/*
   Afiş çerçevesi: görsel + afişsiz/bozuk görsel için tipografik karo.
-  Görsel yüklenemezse core.js, kartın üstüne "is-missing" ekler; karo görünür olur.
+  Görsel yüklenemezse core.js çerçeveye "is-missing" ekler; karo görünür olur.
+  eager=true: ilk ekrandaki (LCP adayı) afiş tembel yüklenmez.
+  sizes: ızgara kartı genişliği (srcset'teki küçük/özgün sürüm seçimi için).
 */-->
-<span class="poster__frame" th:fragment="frame(m)" th:classappend="${m.posterUrl == null} ? 'poster__frame--none'">
-    <img class="poster__img" th:if="${m.posterUrl != null}"
-         th:src="${@fmt.thumb(m.posterUrl)}" th:attr="srcset=${@fmt.srcset(m.posterUrl)}"
-         alt="" width="210" height="315" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-    <span class="poster__fallback" aria-hidden="true">
-        <span class="poster__initial" th:text="${@fmt.initial(m.title)}">T</span>
-        <span class="poster__fallback-title" th:text="${m.title}">Başlık</span>
+<span class="frame" th:fragment="frame(m, eager)" th:classappend="${m.posterUrl == null} ? 'frame--none'">
+    <img class="frame__img" th:if="${m.posterUrl != null}"
+         th:with="thumb=${@fmt.thumb(m.posterUrl)}, set=${@fmt.srcset(m.posterUrl)}"
+         th:src="${thumb}" th:srcset="${set}"
+         sizes="(min-width: 64rem) 10rem, (min-width: 40rem) 22vw, 45vw"
+         th:alt="${m.title} + ' afişi'" width="210" height="315"
+         th:loading="${eager} ? 'eager' : 'lazy'" th:fetchpriority="${eager} ? 'high' : 'auto'"
+         decoding="async" referrerpolicy="no-referrer">
+    <span class="frame__fallback" aria-hidden="true">
+        <span class="frame__initial" th:text="${@fmt.initial(m.title)}">T</span>
+        <span class="frame__title" th:text="${m.title}">Başlık</span>
     </span>
 </span>
 
-<!--/* Durum simgesi: boş halka · yarım dolu halka · dolu disk. Renk, kapsayıcının data-status değerinden gelir. */-->
+<!--/* Durum simgesi: boş halka · yarım dolu halka · dolu disk. Renk kapsayıcının data-status değerinden gelir. */-->
 <svg class="icon status-glyph" th:fragment="glyph(status)" aria-hidden="true">
     <use th:href="${status == 'IZLENDI'} ? '#i-status-done' : (${status == 'IZLENIYOR'} ? '#i-status-doing' : '#i-status-todo')"/>
 </svg>
 
-<!--/* Salt okunur puan göstergesi: 10 çentikli cetvel (etkileşimli sürüm detay sayfasında). */-->
-<span class="ruler ruler--static" th:fragment="ruler(rating)" role="img" th:attr="aria-label='Puan: ' + ${rating} + ' / 10'">
-    <i class="ruler__tick" th:each="n : ${#numbers.sequence(1, 10)}" th:classappend="${n <= rating} ? 'is-on'"></i>
-</span>
-
 <!--/*
-  Katalog kartı (Catalogue): afiş, dizin numarası, favori, başlık, tek satır meta, durum ve puan.
-  Parametreler: m = Media · i = 0 tabanlı sıra (null ise dizin numarası yazılmaz) · showDate = izleme tarihini göster
+  Poster kartı — iki satır: başlık · künye (+ durum + puan). Afiş görüntünün sahibidir.
+  variant:  'catalog' (kütüphane: künye + durum düğmesi + puan)
+            'queue'   (Sıradaki rafı: yalnızca künye)
+            'diary'   (Son izlenenler: izleme tarihi + puan)
+  Favori yalnızca etkinse afişin köşesinde küçük dolu kalp olarak görünür.
 */-->
-<li class="poster" th:fragment="poster(m, i, showDate)"
-    th:attr="data-id=${m.id}, data-status=${m.watchStatus.name()}, data-title=${m.title}, data-search=${@fmt.searchText(m)}"
-    th:classappend="${m.favorite} ? 'is-fav'">
+<li class="card" th:fragment="poster(m, variant, today)"
+    th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
+    th:with="search=${@fmt.searchText(m)}" th:data-search="${search}" th:classappend="${m.favorite} ? 'is-fav'">
 
-    <a class="poster__thumb" th:href="@{/media/{id}(id=${m.id})}" tabindex="-1" aria-hidden="true">
-        <span th:replace="~{fragments/cards :: frame(${m})}"></span>
+    <a class="card__thumb" th:href="@{/media/{id}(id=${m.id})}" tabindex="-1" aria-hidden="true">
+        <span th:replace="~{fragments/cards :: frame(${m}, false)}"></span>
+        <span class="card__fav" th:if="${m.favorite}"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span>
     </a>
 
-    <div class="poster__row">
-        <span class="poster__index" th:if="${i != null}" th:text="${@fmt.index(i)}">001</span>
-        <span class="poster__index" th:if="${i == null and showDate and m.watchedOn != null}" th:text="${@fmt.dayMonth(m.watchedOn)}">6 Ekim</span>
-        <button class="fav-btn" type="button" data-action="favorite"
-                th:attr="aria-pressed=${m.favorite}, aria-label=(${m.favorite} ? 'Favorilerden çıkar: ' : 'Favorilere ekle: ') + ${m.title}">
-            <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>
-        </button>
-    </div>
+    <h3 class="card__title"><a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}" th:title="${m.title}">Başlık</a></h3>
 
-    <h3 class="poster__title"><a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}">Başlık</a></h3>
-    <p class="poster__meta">
-        <span th:text="${m.platform.label}">Platform</span><span th:if="${m.releaseYear != null}"> · <span th:text="${m.releaseYear}">2010</span></span>
-    </p>
+    <div class="card__row">
+        <p class="card__meta" th:if="${variant != 'diary'}" th:text="${@fmt.meta(m, false)}">2019 · Netflix</p>
+        <p class="card__meta" th:if="${variant == 'diary'}">
+            <time th:datetime="${m.watchedOn}" th:text="${@fmt.relative(m.watchedOn, today)}">2 Ekim</time>
+        </p>
 
-    <div class="poster__foot">
-        <button class="status-btn" type="button" data-action="cycle"
-                th:attr="aria-label=${m.watchStatus.label} + ' — durumu değiştir: ' + ${m.title}">
+        <button class="status-btn" type="button" data-action="cycle" th:if="${variant == 'catalog'}"
+                th:aria-label="${m.title} + ': ' + ${m.watchStatus.label} + ' (durumu değiştir)'"
+                th:title="${m.watchStatus.label}">
             <svg class="icon status-glyph" aria-hidden="true"><use th:href="${m.watchStatus.name() == 'IZLENDI'} ? '#i-status-done' : (${m.watchStatus.name() == 'IZLENIYOR'} ? '#i-status-doing' : '#i-status-todo')"/></svg>
-            <span class="status-btn__label" th:text="${m.watchStatus.label}">İzlenecek</span>
         </button>
-        <span class="score" th:if="${m.rating != null}" th:attr="aria-label='Puan: ' + ${m.rating} + ' / 10'"><b th:text="${m.rating}">9</b><small>/10</small></span>
+
+        <span class="score" th:if="${variant != 'queue' and m.rating != null}">
+            <span class="visually-hidden">Puan:</span><b th:text="${m.rating}">9</b>
+        </span>
     </div>
 </li>
 
 <!--/*
-  Ana sayfa "Devam ediyorsun" satırı: afiş + başlık + ilerleme + tek eylem.
-  Dizide "+1 bölüm", filmde "İzlendi say".
+  Devam kartı (ana sayfa rafı): küçük afiş + başlık + "Sıradaki" + ince ilerleme + hayalet "+1".
+  Dizide +1 bölüm; filmde "İzledim".
 */-->
 <li class="resume" th:fragment="resume(m)"
-    th:attr="data-id=${m.id}, data-status=${m.watchStatus.name()}, data-title=${m.title}">
+    th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
+    th:data-total="${m.episodesTotal}" th:data-watched="${m.watchedEpisodeCount}">
     <a class="resume__thumb" th:href="@{/media/{id}(id=${m.id})}" tabindex="-1" aria-hidden="true">
-        <span th:replace="~{fragments/cards :: frame(${m})}"></span>
+        <span th:replace="~{fragments/cards :: frame(${m}, false)}"></span>
     </a>
     <div class="resume__body">
-        <h3 class="resume__title"><a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}">Başlık</a></h3>
-        <p class="resume__meta">
-            <span th:text="${m.type.label}">Dizi</span> · <span th:text="${m.platform.label}">Netflix</span>
-            <span th:if="${m.seasons != null}"> · <span th:text="${@fmt.seasons(m.seasons)}">3 sezon</span></span>
+        <h3 class="resume__title"><a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}" th:title="${m.title}">Başlık</a></h3>
+        <p class="resume__next" th:if="${m.series}">
+            <span class="muted">Sıradaki</span>
+            <span class="num" data-next th:text="${@fmt.next(m)} ?: ${@fmt.episodes(m)}">S2 · B9</span>
         </p>
-        <div class="resume__progress" th:if="${m.series and m.episodesTotal != null}">
-            <meter class="meter" min="0" th:max="${m.episodesTotal}" th:value="${m.watchedEpisodeCount}"
-                   th:attr="aria-label='Bölüm ilerlemesi: ' + ${m.watchedEpisodeCount} + ' / ' + ${m.episodesTotal}"></meter>
-            <output class="resume__count" th:text="${@fmt.episodes(m)}">14/26 bölüm</output>
-        </div>
-        <div class="resume__actions">
-            <button class="btn btn--primary btn--sm" type="button" data-action="episode" data-delta="1" th:if="${m.series}">
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>1 bölüm</span>
+        <p class="resume__next" th:unless="${m.series}"><span class="muted" th:text="${@fmt.meta(m, false)}">2014 · Netflix</span></p>
+        <div class="resume__foot">
+            <span class="progress" th:if="${m.series and m.episodesTotal != null}" role="img"
+                  th:with="eps=${@fmt.episodes(m)}" th:aria-label="'İlerleme: ' + ${eps}">
+                <span class="progress__bar" th:data-p="${m.progressPercent}"></span>
+            </span>
+            <button class="btn btn--ghost btn--sm resume__btn" type="button" data-action="next-episode" th:if="${m.series}"
+                    th:aria-label="${m.title} + ': sıradaki bölümü izlendi olarak işaretle'">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>1</span>
             </button>
-            <button class="btn btn--ghost btn--sm" type="button" data-action="status" data-status="IZLENDI" th:unless="${m.series}">
-                <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>İzlendi say</span>
+            <button class="btn btn--ghost btn--sm resume__btn" type="button" data-action="status" data-status="IZLENDI"
+                    th:unless="${m.series}" th:aria-label="${m.title} + ': izlendi olarak işaretle'">
+                <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>İzledim</span>
             </button>
         </div>
     </div>
 </li>
+
+<!--/* Liste görünümü satırı (kütüphane, yoğun tablo). */-->
+<tr class="row" th:fragment="row(m)"
+    th:data-id="${m.id}" th:data-status="${m.watchStatus.name()}" th:data-title="${m.title}"
+    th:with="search=${@fmt.searchText(m)}" th:data-search="${search}">
+    <td class="row__thumb">
+        <span th:replace="~{fragments/cards :: frame(${m}, false)}"></span>
+    </td>
+    <th scope="row" class="row__title">
+        <a th:href="@{/media/{id}(id=${m.id})}" th:text="${m.title}">Başlık</a>
+        <span class="row__sub muted" th:if="${m.series and m.seasons != null}" th:text="${@fmt.seasons(m.seasons)}">3 sezon</span>
+    </th>
+    <td class="num" th:text="${m.releaseYear}">2010</td>
+    <td class="row__hide-sm" th:text="${m.category != null} ? ${m.category.name} : ''">Bilim Kurgu</td>
+    <td class="row__hide-sm" th:text="${m.platform.unspecified} ? '' : ${m.platform.label}">Netflix</td>
+    <td>
+        <button class="status-btn status-btn--labelled" type="button" data-action="cycle"
+                th:aria-label="${m.title} + ': ' + ${m.watchStatus.label} + ' (durumu değiştir)'">
+            <svg class="icon status-glyph" aria-hidden="true"><use th:href="${m.watchStatus.name() == 'IZLENDI'} ? '#i-status-done' : (${m.watchStatus.name() == 'IZLENIYOR'} ? '#i-status-doing' : '#i-status-todo')"/></svg>
+            <span class="status-btn__label" th:text="${m.watchStatus.label}">İzlendi</span>
+        </button>
+    </td>
+    <td class="num row__score"><b th:if="${m.rating != null}" th:text="${m.rating}">9</b></td>
+    <td class="num row__hide-sm muted" th:text="${@fmt.dayMonth(m.watchedOn)}">6 Ekim</td>
+</tr>
 
 </body>
 </html>

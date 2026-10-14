@@ -1,61 +1,84 @@
 <!DOCTYPE html>
-<!--/* Türler — Index-First: sayfanın kendisi bir dizin. Satırlar arasında ince çizgi, başlıklar bağlantı. */-->
+<!--/*
+  Türler — Index-First: sayfanın kendisi bir dizin. Her satır: tür adı + açıklama · sayılar + ince ilerleme ·
+  beş afiş küçük resmi · taşma menüsü (Düzenle / Sil). Satırlar çizgiyle değil ton ve boşlukla ayrılır.
+*/-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Türler', 'categories', ~{::main}, ~{::scripts})}">
+      th:replace="~{fragments/layout :: layout('Türler', 'categories', ~{::main}, ~{})}">
 <head><title>Türler</title></head>
 <body>
 
-<main id="main" class="container">
+<main id="main" class="container genres">
 
-    <header class="page-head page-head--row reveal">
-        <div>
+    <header class="page-head reveal">
+        <div class="page-head__title">
+            <nav class="crumbs" aria-label="Konum">
+                <a th:href="@{/media}"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Kütüphane</span></a>
+            </nav>
             <h1>Türler</h1>
-            <p class="page-head__sub">
-                Her yapım tek bir türde yer alır.
-                <th:block th:if="${!#lists.isEmpty(summaries)}"><span th:text="${#lists.size(summaries)}">8</span> tür, <span th:text="${mediaTotal}">100</span> yapım.</th:block>
+            <p class="muted" th:unless="${#lists.isEmpty(summaries)}">
+                <span class="num" th:text="${#lists.size(summaries)}">8</span> tür ·
+                <span class="num" th:text="${@fmt.number(mediaTotal)}">100</span> yapım. Her yapım tek bir türdedir.
             </p>
         </div>
-        <a class="btn btn--primary" th:href="@{/categories/new}">
-            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yeni tür</span>
-        </a>
+        <div class="page-head__aside">
+            <a class="btn btn--secondary" th:href="@{/categories/new}">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Yeni tür</span>
+            </a>
+        </div>
     </header>
 
-    <ul class="index reveal" role="list" th:unless="${#lists.isEmpty(summaries)}">
-        <li class="index__row" th:each="c : ${summaries}">
-            <div>
-                <h2 class="index__name"><a th:href="@{/media(category=${c.id})}" th:text="${c.name}">Aksiyon</a></h2>
-                <p class="index__desc" th:if="${c.description != null}" th:text="${c.description}">Açıklama</p>
+    <ul class="genre-list reveal" role="list" th:unless="${#lists.isEmpty(summaries)}">
+        <li class="genre" th:each="c : ${summaries}">
+            <div class="genre__text">
+                <h2 class="genre__name"><a th:href="@{/media(category=${c.id})}" th:text="${c.name}">Aksiyon</a></h2>
+                <p class="genre__desc" th:if="${c.description != null}" th:text="${c.description}">Açıklama</p>
             </div>
 
-            <div class="index__counts">
-                <span><b th:text="${c.totalCount()}">11</b> yapım · <b th:text="${c.watchedCount()}">7</b> izlendi</span>
-                <meter class="meter" min="0" th:max="${c.totalCount() == 0} ? 1 : ${c.totalCount()}" th:value="${c.watchedCount()}"
-                       th:attr="aria-label=${c.name} + ' türünde ' + ${c.totalCount()} + ' yapımdan ' + ${c.watchedCount()} + ' tanesi izlendi'"></meter>
+            <div class="genre__counts">
+                <p>
+                    <span class="num genre__total" th:text="${c.totalCount()}">11</span>
+                    <span class="muted">yapım<th:block th:unless="${c.empty}"> · <span class="num" th:text="${c.watchedCount()}">7</span> izlendi</th:block></span>
+                </p>
+                <span class="progress" role="img" th:unless="${c.empty}"
+                      th:aria-label="${c.watchedCount()} + ' / ' + ${c.totalCount()} + ' izlendi'">
+                    <span class="progress__bar" th:data-p="${c.watchedPercent()}"></span>
+                </span>
             </div>
 
-            <div class="index__actions">
-                <a class="btn btn--quiet btn--sm" th:href="@{/categories/edit/{id}(id=${c.id})}" th:attr="aria-label=${c.name} + ' türünü düzenle'">
-                    <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Düzenle</span>
-                </a>
-                <form th:action="@{/categories/{id}/delete(id=${c.id})}" method="post" th:if="${c.empty}">
-                    <button class="btn btn--quiet btn--danger btn--sm" type="submit" th:attr="aria-label=${c.name} + ' türünü sil'">
-                        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Sil</span>
-                    </button>
-                </form>
-                <span class="field__help" th:unless="${c.empty}">Silmek için önce yapımlarını taşı.</span>
-            </div>
+            <a class="genre__posters" th:href="@{/media(category=${c.id})}" tabindex="-1" aria-hidden="true"
+               th:unless="${#lists.isEmpty(c.posters)}">
+                <img th:each="p : ${c.posters}" th:with="thumb=${@fmt.thumb(p)}" th:src="${thumb}" alt="" width="42" height="63"
+                     loading="lazy" decoding="async" referrerpolicy="no-referrer">
+            </a>
+            <span class="genre__posters genre__posters--empty muted" th:if="${#lists.isEmpty(c.posters)}">Henüz yapım yok</span>
+
+            <details class="menu genre__menu">
+                <summary class="icon-btn" th:aria-label="${c.name} + ': diğer işlemler'">
+                    <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
+                </summary>
+                <div class="menu__panel">
+                    <a class="menu__item" th:href="@{/categories/edit/{id}(id=${c.id})}">
+                        <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Düzenle</span>
+                    </a>
+                    <form method="post" th:action="@{/categories/{id}/delete(id=${c.id})}" th:if="${c.empty}">
+                        <button class="menu__item menu__item--danger" type="submit">
+                            <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Sil</span>
+                        </button>
+                    </form>
+                    <p class="menu__note" th:unless="${c.empty}">İçinde yapım olan tür silinemez. Önce yapımları başka bir türe taşı.</p>
+                </div>
+            </details>
         </li>
     </ul>
 
     <section class="empty reveal" th:if="${#lists.isEmpty(summaries)}">
-        <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
         <h2>Henüz tür yok.</h2>
-        <p>Yapımlarını gruplamak için türler gerekir; Aksiyon, Drama, Komedi gibi.</p>
+        <p>Her yapım bir türe bağlanır; Drama, Bilim Kurgu, Belgesel gibi. Önce bir tür ekle, sonra yapımlarını.</p>
         <a class="btn btn--primary" th:href="@{/categories/new}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>İlk türü ekle</span></a>
     </section>
 </main>
-
-<th:block th:fragment="scripts"></th:block>
 
 </body>
 </html>
