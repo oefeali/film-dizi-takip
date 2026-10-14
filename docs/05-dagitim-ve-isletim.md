@@ -1,0 +1,107 @@
+# 05 · Dağıtım ve işletim kılavuzu (runbook)
+
+| | |
+| --- | --- |
+| **Sürüm** | 2.0.0 |
+| **Son güncelleme** | 14.10.2026 |
+
+## 1. Gereksinimler
+
+| Bileşen | Sürüm | Not |
+| --- | --- | --- |
+| Java | 17 veya üstü | Yalnızca JRE yeterlidir (paketlenmiş jar ile) |
+| Maven | gerekmez | Proje Maven Wrapper (`mvnw`, Maven 3.10) ile gelir |
+| Node.js | 22+ | Yalnızca E2E testleri için |
+| Docker | isteğe bağlı | İmaj CI'da derlenip duman testinden geçer |
+
+## 2. Çalıştırma
+
+```bash
+./mvnw spring-boot:run
+```
+
+Windows'ta `mvnw.cmd spring-boot:run`. Uygulama <http://127.0.0.1:8080> adresinde açılır. İlk açılışta veritabanı boşsa örnek veri (8 tür, 100 yapım) yüklenir.
+
+**Paketleyip çalıştırma:**
+
+```bash
+./mvnw -DskipTests package
+java -jar target/film-dizi-takip-2.0.0.jar
+```
+
+**Geliştirme profili** (şablon ve CSS değişiklikleri yeniden başlatmadan görünür, H2 konsolu `/h2-console` açık, ayrıntılı günlük):
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+**Docker:**
+
+```bash
+docker build -t seans:2.0.0 .
+docker run -d --name seans -p 127.0.0.1:8080:8080 -v seans-data:/data seans:2.0.0
+```
+
+> Bu imaj geliştirme makinesinde Docker kurulu olmadığı için yerelde denenmemiştir; CI'da (`.github/workflows/ci.yml`, "docker" işi) derlenir ve `/actuator/health/readiness` duman testinden geçer.
+
+## 3. Yapılandırma
+
+Tüm ayarlar ortam değişkeniyle ya da `--anahtar=değer` komut satırı argümanıyla değiştirilebilir.
+
+| Ortam değişkeni / özellik | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `PORT` | `8080` | HTTP portu |
+| `SEANS_ADDRESS` | `127.0.0.1` | Dinlenen adres. **Ağa açmak için** `0.0.0.0` (bkz. §6) |
+| `SEANS_DATA_DIR` | `./data` | H2 veritabanı klasörü (`filmdb.mv.db`) |
+| `SEANS_DB_PASSWORD` | boş | Veritabanı parolası (yeni veritabanında ayarlanır) |
+| `seans.seed.enabled` | `true` | Boş veritabanına örnek veri yükle |
+| `seans.trash.retention` | `7d` | Silinen yapımların çöp kutusunda kalma süresi |
+| `seans.trash.purge-cron` | `0 30 3 * * *` | Kalıcı silme görevinin zamanı (her gece 03.30) |
+| `seans.catalog.enabled` | `true` | Katalogdan ekleme (TVmaze, Wikipedia). Çevrimdışı kullanımda `false` |
+| `seans.catalog.connect-timeout` / `read-timeout` | `3s` / `6s` | Katalog istek zaman aşımları |
+
+Profiller: `dev` (geliştirme), `e2e` (bellek içi veritabanı, katalog kapalı: uçtan uca testler), `test` (entegrasyon testleri).
+
+## 4. İzleme
+
+| Adres | İçerik |
+| --- | --- |
+| `/actuator/health` | Genel durum (`UP`/`DOWN`) |
+| `/actuator/health/liveness`, `/actuator/health/readiness` | Orkestratör sondaları |
+| `/actuator/info` | Sürüm, derleme zamanı, Java sürümü |
+| `/swagger-ui.html` | JSON API belgesi (OpenAPI 3) |
+
+Günlükler standart çıktıya yazılır. Uyarı düzeyindeki önemli olaylar: reddedilen çapraz köken istekleri (`WebSecurityFilter`), katalog erişim hataları (`CatalogService`), çöp kutusu temizliği (`TrashPurger`).
+
+## 5. Yedekleme ve geri yükleme
+
+Tüm veri tek bir dosyadadır: `${SEANS_DATA_DIR}/filmdb.mv.db`.
+
+1. Uygulamayı durdurun (H2 dosya kilidi; çalışırken kopyalanan dosya tutarsız olabilir).
+2. `data/` klasörünü kopyalayın.
+3. Geri yüklemek için klasörü yerine koyup uygulamayı başlatın. Eski sürümden alınmış bir yedek ise Flyway gerekli göçleri kendiliğinden uygular.
+
+## 6. Ağa açma (dikkat)
+
+Uygulamada kullanıcı girişi yoktur: adrese ulaşabilen herkes kütüphaneyi değiştirebilir. Bu yüzden varsayılan olarak yalnızca bu bilgisayardan erişilebilir. Ev ağındaki bir telefondan kullanmak gerekiyorsa:
+
+- `SEANS_ADDRESS=0.0.0.0` ile başlatın, **yalnızca güvenilir bir yerel ağda**;
+- İnternete açmayın. Açılacaksa önüne kimlik doğrulama yapan bir ters vekil (reverse proxy) ve HTTPS koyun.
+
+## 7. Yükseltme
+
+| Kaynak sürüm | Adım |
+| --- | --- |
+| 1.0.0 (ders projesi) | `data/` klasörünü yedekleyin, 2.0.0'ı aynı `SEANS_DATA_DIR` ile başlatın. Flyway veritabanını sürüm 1'de taban çizgisi sayar ve V2–V4'ü uygular: platform adları güncellenir (Amazon Prime → Prime Video, BluTV → HBO Max), yeni sütunlar eklenir, `http://` afişler `https://` olur, tutarsız değerler temizlenir, arama metni ve bozuk Türkçe karakterler onarılır. Ardından örnek veriyle eşleşen yapımların **yalnızca boş** alanları (yıl, süre, künye, sezon haritası, sahne görseli, belirsiz platform) doldurulur; kullanıcının girdiği hiçbir değer değiştirilmez. |
+| 2.x | Yeni jar ile başlatın; göçler kendiliğinden uygulanır. |
+
+## 8. Sorun giderme
+
+| Belirti | Neden | Çözüm |
+| --- | --- | --- |
+| `Port 8080 was already in use` | Başka bir süreç portu kullanıyor | `PORT=8081` ile başlatın ya da diğer süreci kapatın |
+| `Database may be already in use` | Aynı `data/` klasörüyle ikinci bir kopya çalışıyor | Diğer kopyayı kapatın |
+| Telefon uygulamaya bağlanamıyor | Varsayılan yalnızca `127.0.0.1` | §6 |
+| Katalog araması "yanıt vermiyor" diyor | İnternet yok ya da kaynak erişilemez | Form elle doldurulabilir; kalıcı kapatmak için `seans.catalog.enabled=false` |
+| `./mvnw clean` "dosya kullanımda" hatası (OneDrive) | OneDrive eşitleme `target/` klasörünü kilitliyor | Eşitlemeyi duraklatın ya da projeyi OneDrive dışına taşıyın; `target/` klasörünü elle silin |
+| Güncellemeden sonra sayfa eski görünüyor | Geliştirme profilinde önbellek | Üretimde dosya adları içerik özetiyle değiştiği için oluşmaz; geliştirmede tarayıcıda sert yenileme (Ctrl+F5) |
