@@ -6,70 +6,98 @@ import com.efeocakli.filmtakip.entity.Category;
 import com.efeocakli.filmtakip.entity.Media;
 import com.efeocakli.filmtakip.enums.MediaType;
 import com.efeocakli.filmtakip.enums.WatchStatus;
+import com.efeocakli.filmtakip.repository.AppMetaStore;
 import com.efeocakli.filmtakip.repository.CategoryRepository;
 import com.efeocakli.filmtakip.repository.MediaRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Örnek veri yükleyici. Veri {@code classpath:seed/media.json} dosyasından okunur.
  * <ul>
  *   <li><b>Veritabanı boşsa:</b> tüm türler ve yapımlar yüklenir.</li>
- *   <li><b>Veritabanında kayıt varsa</b> (örneğin eski bir sürümden): kullanıcının verisi silinmez ve değiştirilmez;
- *       yalnızca eşleşen (başlık + tür) kayıtların <i>boş</i> yeni alanları (yıl, süre, yönetmen, oyuncular, bölüm sayıları)
- *       doldurulur. Eski dizi afişleri logo olduğundan, tanınan dizilerde afiş yenisiyle değiştirilir.</li>
+ *   <li><b>Veritabanında kayıt varsa</b> (örneğin v1.0.0'dan yükseltilmiş): kullanıcının verisi silinmez ve
+ *       değiştirilmez; yalnızca eşleşen (başlık + biçim) kayıtların <i>boş</i> alanları (yıl, süre, yönetmen,
+ *       oyuncular, sezon haritası, sahne görseli…) doldurulur. v1'deki dizi afişleri logo kartı olduğundan,
+ *       tanınan dizilerde afiş TVmaze afişiyle değiştirilir.</li>
  * </ul>
  * {@code seans.seed.enabled=false} ile tamamen kapatılabilir.
  */
 @Component
 @ConditionalOnProperty(name = "seans.seed.enabled", havingValue = "true", matchIfMissing = true)
-public class DataSeeder implements CommandLineRunner {
+public class DataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
     private static final String SEED_FILE = "seed/media.json";
+    /** 2: "Diğer" platformların örnek veriden tamamlanması eklendi. */
+    static final int ENRICH_VERSION = 2;
     private static final String TVMAZE_HOST = "https://static.tvmaze.com/";
 
     private final CategoryRepository categoryRepository;
     private final MediaRepository mediaRepository;
+    private final AppMetaStore appMeta;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
-    public DataSeeder(CategoryRepository categoryRepository, MediaRepository mediaRepository,
+    public DataSeeder(CategoryRepository categoryRepository, MediaRepository mediaRepository, AppMetaStore appMeta,
                       ObjectMapper objectMapper, Clock clock) {
         this.categoryRepository = categoryRepository;
         this.mediaRepository = mediaRepository;
+        this.appMeta = appMeta;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
+    /**
+     * Yalnızca bir kez çalışır ({@code app_meta.seed.done}). Kullanıcı kütüphanesini boşaltsa bile örnek veri
+     * geri gelmez; v1'den yükseltilmiş veritabanının zenginleştirilmesi de tek seferliktir (kullanıcının sonradan
+     * değiştirdiği afişler her açılışta ezilmez).
+     */
     @Override
     @Transactional
-    public void run(String... args) throws IOException {
+    public void run(ApplicationArguments args) {
+        String enrichVersion = String.valueOf(ENRICH_VERSION);
+        if (appMeta.has(AppMetaStore.SEED_DONE)) {
+            // Daha önce yüklenmiş/zenginleştirilmiş veritabanı: yeni doldurma kuralları bir kez, yalnızca boş alanlara uygulanır.
+            if (!appMeta.get(AppMetaStore.SEED_ENRICH_VERSION).map(enrichVersion::equals).orElse(false)) {
+                enrichExisting(read());
+                appMeta.put(AppMetaStore.SEED_ENRICH_VERSION, enrichVersion);
+            }
+            return;
+        }
         SeedData seed = read();
         if (categoryRepository.count() == 0) {
             seedAll(seed);
+            appMeta.put(AppMetaStore.SEED_DONE, "seeded");
         } else {
             enrichExisting(seed);
+            appMeta.put(AppMetaStore.SEED_DONE, "enriched");
         }
+        appMeta.put(AppMetaStore.SEED_ENRICH_VERSION, enrichVersion);
     }
 
-    SeedData read() throws IOException {
+    SeedData read() {
         try (InputStream in = new ClassPathResource(SEED_FILE).getInputStream()) {
             return objectMapper.readValue(in, SeedData.class);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Örnek veri okunamadı: " + SEED_FILE, ex);
         }
     }
 
@@ -104,9 +132,12 @@ public class DataSeeder implements CommandLineRunner {
             m.setSeasons(s.seasons());
             m.setEpisodesTotal(s.episodes());
             m.setEpisodesWatched(s.episodesWatched());
+            m.setSeasonEpisodes(s.seasonEpisodes());
             m.setDescription(s.description());
             m.setNotes(s.notes());
             m.setPosterUrl(s.poster());
+            m.setBackdropUrl(s.backdrop());
+            m.setExternalId(s.externalId());
             m.setWatchedOn(s.watchedOn());
             Instant at = base.plusSeconds(++i);
             m.setCreatedAt(at);
@@ -132,17 +163,22 @@ public class DataSeeder implements CommandLineRunner {
             changed |= fill(m.getRuntimeMinutes(), s.runtime(), m::setRuntimeMinutes);
             changed |= fill(m.getDirector(), s.director(), m::setDirector);
             changed |= fill(m.getCastMembers(), s.cast(), m::setCastMembers);
+            changed |= fill(m.getDescription(), s.description(), m::setDescription);
+            changed |= fill(m.getBackdropUrl(), s.backdrop(), m::setBackdropUrl);
+            changed |= fill(m.getExternalId(), s.externalId(), m::setExternalId);
+            // "Diğer" platform v1'de "bilinmiyor" anlamındaydı: örnek veride gerçek platform biliniyorsa yazılır.
+            if ((m.getPlatform() == null || m.getPlatform().isUnspecified())
+                    && s.platform() != null && !s.platform().isUnspecified()) {
+                m.setPlatform(s.platform());
+                changed = true;
+            }
             if (s.type() == MediaType.DIZI) {
                 changed |= fill(m.getSeasons(), s.seasons(), m::setSeasons);
                 changed |= fill(m.getEpisodesTotal(), s.episodes(), m::setEpisodesTotal);
-                if (m.getEpisodesWatched() == null && s.episodes() != null) {
-                    int watched = switch (m.getWatchStatus()) {
-                        case IZLENDI -> s.episodes();
-                        case IZLENIYOR -> s.status() == WatchStatus.IZLENIYOR && s.episodesWatched() != null
-                                ? s.episodesWatched() : 0;
-                        case IZLENECEK -> 0;
-                    };
-                    m.setEpisodesWatched(watched);
+                changed |= fill(m.getSeasonEpisodes(), s.seasonEpisodes(), m::setSeasonEpisodes);
+                if (m.getEpisodesWatched() == null && m.getEpisodesTotal() != null) {
+                    // v1'de ilerleme yoktu: izlenmişse tamamı, değilse sıfır kabul edilir.
+                    m.setEpisodesWatched(m.getWatchStatus() == WatchStatus.IZLENDI ? m.getEpisodesTotal() : 0);
                     changed = true;
                 }
             }
@@ -152,10 +188,6 @@ public class DataSeeder implements CommandLineRunner {
             }
             if (shouldReplacePoster(m, s)) {
                 m.setPosterUrl(s.poster());
-                changed = true;
-            }
-            if (m.getCreatedAt() == null) {
-                m.setCreatedAt(Instant.now(clock));
                 changed = true;
             }
             if (changed) {
@@ -168,7 +200,7 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    /** Dizilerde eski afiş logo/başlık kartıydı: TVmaze afişi varsa ve mevcut afiş TVmaze değilse değiştir. Diğerlerinde yalnızca boşsa. */
+    /** Dizilerde v1 afişi logo/başlık kartıydı: TVmaze afişi varsa ve mevcut afiş TVmaze değilse değiştir. Diğerlerinde yalnızca boşsa. */
     private static boolean shouldReplacePoster(Media m, SeedMedia s) {
         if (s.poster() == null) {
             return false;
@@ -181,7 +213,7 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     /** Mevcut değer boşsa ve yeni değer varsa yazar; yazıldıysa true döner. */
-    private static <T> boolean fill(T current, T value, java.util.function.Consumer<T> setter) {
+    private static <T> boolean fill(T current, T value, Consumer<T> setter) {
         boolean empty = current == null || (current instanceof String str && str.isBlank());
         if (empty && value != null) {
             setter.accept(value);
