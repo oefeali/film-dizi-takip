@@ -10,19 +10,21 @@
             <div class="palette__field">
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <input id="palette-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
-                       placeholder="Yapım, yönetmen, oyuncu ya da komut"
-                       role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
+                       enterkeyhint="go" placeholder="Yapım, yönetmen, oyuncu ya da komut ara…"
+                       role="combobox" aria-expanded="false" aria-controls="palette-list" aria-autocomplete="list"
                        aria-label="Yapım, yönetmen, oyuncu ya da komut ara">
-                <button class="palette__close" type="button" data-palette-close aria-label="Paleti kapat"><kbd>Esc</kbd></button>
+                <button class="icon-btn palette__close" type="button" data-palette-close aria-label="Paleti kapat (Esc)">
+                    <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
             </div>
-            <ul class="palette__list" id="palette-list" role="listbox" aria-label="Sonuçlar"></ul>
+            <div class="palette__list" id="palette-list" role="listbox" aria-label="Sonuçlar"></div>
             <p class="palette__empty" id="palette-empty" hidden></p>
             <p class="palette__foot" aria-hidden="true">
-                <span><kbd>↑</kbd><kbd>↓</kbd> gezin</span>
+                <span><kbd>↑</kbd> <kbd>↓</kbd> gezin</span>
                 <span><kbd>↵</kbd> aç</span>
                 <span><kbd>Esc</kbd> kapat</span>
             </p>
-            <p class="visually-hidden" id="palette-status" role="status" aria-live="polite"></p>
+            <p class="visually-hidden" id="palette-status" role="status"></p>
         </div>
     </dialog>
 
@@ -31,17 +33,19 @@
         <div class="pick__panel">
             <header class="pick__head">
                 <h2 id="pick-title">Bu akşam ne izlesem?</h2>
-                <button class="icon-btn" type="button" data-pick-close aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+                <button class="icon-btn" type="button" data-pick-close aria-label="Kapat">
+                    <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
             </header>
 
             <div class="pick__filters">
-                <fieldset class="seg seg--compact">
+                <fieldset class="seg seg--sm">
                     <legend class="visually-hidden">Biçim</legend>
                     <label class="seg__item"><input type="radio" name="pick-type" value="" checked><span>Hepsi</span></label>
                     <label class="seg__item"><input type="radio" name="pick-type" value="FILM"><span>Film</span></label>
                     <label class="seg__item"><input type="radio" name="pick-type" value="DIZI"><span>Dizi</span></label>
                 </fieldset>
-                <fieldset class="seg seg--compact">
+                <fieldset class="seg seg--sm">
                     <legend class="visually-hidden">En fazla süre</legend>
                     <label class="seg__item"><input type="radio" name="pick-time" value="" checked><span>Süre fark etmez</span></label>
                     <label class="seg__item"><input type="radio" name="pick-time" value="100"><span>≤&nbsp;100&nbsp;dk</span></label>
@@ -49,7 +53,8 @@
                 </fieldset>
             </div>
 
-            <div class="pick__result" id="pick-result" aria-live="polite"></div>
+            <div class="pick__result" id="pick-result" aria-live="polite" aria-busy="false"></div>
+            <p class="pick__error" id="pick-error" role="alert" hidden></p>
 
             <footer class="pick__foot">
                 <button class="btn btn--ghost" type="button" id="pick-again">
@@ -60,8 +65,9 @@
         </div>
     </dialog>
 
-    <!--/* Bildirimler: köşede sabit; mevcut öğeleri kaydırmaz. Yalnızca "Geri al" ve hata durumları için. */-->
-    <div class="toasts" id="toasts" role="region" aria-label="Bildirimler"></div>
+    <!--/* Bildirimler: köşede sabit, canlı bölge; mevcut öğeleri kaydırmaz. Yalnızca "Geri al" ve hata durumları için.
+         Diyalog açıkken oluşan hatalar diyaloğun içinde satır içi gösterilir (diyalog dışı sayfa etkileşimsizdir). */-->
+    <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions" aria-label="Bildirimler"></div>
 
 </th:block>
 
