@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Diziler - Film & Dizi Takip')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid px-3">
+<div class="row g-3">
+
+<!-- ══════════════ SOL: Filtre Paneli ══════════════ -->
+<div class="col-lg-2 col-md-3">
+  <div class="filter-panel">
+    <div class="fp-title"><i class="bi bi-sliders"></i> FİLTRE İSTASYONU</div>
+    <hr>
+    <form th:action="@{/media/series}" method="get">
+
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-search"></i> DETAYLI ARAMA</label>
+        <div class="search-wrapper">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" class="form-control form-control-sm"
+                 placeholder="Başlık, tür..." th:value="${keyword}">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-bookmark"></i> KÜTÜPHANE DURUMU</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="" th:selected="${selectedStatus == null or selectedStatus == ''}">Fark Etmez (Hepsi)</option>
+          <option th:each="ws : ${watchStatuses}" th:value="${ws.name()}" th:text="${ws.label}"
+                  th:selected="${selectedStatus != null and selectedStatus == ws.name()}"></option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-tag"></i> ANA TÜR / KATEGORİ</label>
+        <select name="categoryId" class="form-select form-select-sm">
+          <option value="" th:selected="${selectedCategoryId == null}">Hepsi</option>
+          <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"
+                  th:selected="${selectedCategoryId != null and selectedCategoryId == cat.id}"></option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="fav" value="true" id="favCheck" th:checked="${favOnly}">
+          <label class="form-check-label" for="favCheck" style="font-size:.82rem;color:#ddd;">
+            <i class="bi bi-heart-fill" style="color:var(--nf-red);"></i> Sadece Favoriler
+          </label>
+        </div>
+      </div>
+      <hr>
+
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-sort-down"></i> SIRALAMA ÇARKISI</label>
+        <div class="sort-group">
+          <button type="submit" name="sort" value="id"
+                  th:class="'sort-btn' + (${sortBy == 'id' or sortBy == null} ? ' active' : '')">
+            Giriş Tarihi <i class="bi bi-clock"></i>
+          </button>
+          <button type="submit" name="sort" value="rating"
+                  th:class="'sort-btn' + (${sortBy == 'rating'} ? ' active' : '')">
+            IMDb Skoru <i class="bi bi-star-fill" style="color:#f5c518;"></i>
+          </button>
+          <button type="submit" name="sort" value="title"
+                  th:class="'sort-btn' + (${sortBy == 'title'} ? ' active' : '')">
+            Yapıt Adı <i class="bi bi-sort-alpha-down"></i>
+          </button>
+        </div>
+      </div>
+      <hr>
+
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn-filter-apply">
+          <i class="bi bi-funnel-fill"></i> Filtrele
+        </button>
+        <a th:href="@{/media/series}" class="btn-filter-clear">
+          <i class="bi bi-x-circle"></i> Temizle
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════ SAĞ: Dizi Listesi ══════════════ -->
+<div class="col-lg-10 col-md-9">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0 fw-bold">
+      <i class="bi bi-tv" style="color:var(--nf-red);"></i> Diziler
+    </h2>
+    <div class="d-flex align-items-center gap-2">
+      <span class="result-count">
+        <i class="bi bi-collection"></i> <span th:text="${mediaList.size()}">0</span> sonuç
+      </span>
+      <a th:href="@{/media/new}" class="btn btn-nf btn-sm"><i class="bi bi-plus-circle"></i> Yeni Ekle</a>
+    </div>
+  </div>
+
+  <div th:if="${#lists.isEmpty(mediaList)}" class="alert alert-dark border-secondary">
+    <i class="bi bi-info-circle"></i> Bu filtreye uygun dizi bulunamadı.
+  </div>
+
+  <div class="row g-3" th:unless="${#lists.isEmpty(mediaList)}">
+    <div class="col-6 col-sm-4 col-md-3 col-xl-2" th:each="med : ${mediaList}">
+
+      <th:block th:with="
+        catCls=${med.category != null ? med.category.colorClass : 'cat-default'},
+        genIcon=${med.category != null ? med.category.icon : 'bi-film'},
+        stsCls=${med.watchStatus.name() == 'IZLENDI'}   ? 'status-izlendi'   :
+               (${med.watchStatus.name() == 'IZLENIYOR'} ? 'status-izleniyor' : 'status-izlenecek')">
+
+      <div class="poster-card"
+           th:classappend="${catCls} + ' ' + ${stsCls} + (${med.favorite} ? ' is-fav' : '')">
+
+        <i class="poster-genre-icon bi" th:classappend="${genIcon}"></i>
+
+        <img class="poster-img" th:if="${med.posterUrl != null}"
+             th:src="${med.posterUrl}" th:alt="${med.title}"
+             onerror="this.style.display='none'">
+
+        <div class="poster-top">
+          <span class="poster-cat-label" th:text="${med.category != null ? med.category.name : 'Genel'}"></span>
+          <div class="poster-top-right">
+            <span class="poster-rating" th:if="${med.rating != null}">
+              ★ <span th:text="${med.rating}"></span>
+            </span>
+            <span class="poster-fav-icon"><i class="bi bi-heart-fill"></i></span>
+          </div>
+        </div>
+
+        <div class="poster-bottom">
+          <div class="poster-title" th:text="${med.title}"></div>
+          <div class="poster-meta">
+            <span class="poster-status-badge badge"
+                  th:classappend="${med.watchStatus.name() == 'IZLENDI'}   ? 'bg-success'  :
+                                 (${med.watchStatus.name() == 'IZLENIYOR'} ? 'bg-warning text-dark' : 'bg-secondary')"
+                  th:text="${med.watchStatus.label}"></span>
+            <span><i class="bi bi-broadcast"></i> <span th:text="${med.platform.label}"></span></span>
+          </div>
+        </div>
+
+        <div class="poster-hover">
+          <button class="ph-btn-full detail"
+                  data-bs-toggle="modal" data-bs-target="#detailModal"
+                  th:attr="data-title=${med.title},
+                           data-desc=${med.description != null ? med.description : 'Açıklama eklenmemiş.'},
+                           data-platform=${med.platform.label},
+                           data-status=${med.watchStatus.label},
+                           data-statusname=${med.watchStatus.name()},
+                           data-rating=${med.rating != null ? med.rating : '-'},
+                           data-category=${med.category != null ? med.category.name : '-'},
+                           data-catclass=${catCls},
+                           data-caticon=${genIcon},
+                           data-poster=${med.posterUrl}">
+            <i class="bi bi-info-circle"></i> Detaylar
+          </button>
+          <a class="ph-btn-full toggle"
+             th:href="@{/media/toggle-status/{id}(id=${med.id},from='series')}">
+            <i class="bi bi-arrow-repeat"></i> Durumu Değiştir
+          </a>
+          <div class="ph-icon-row">
+            <a class="fav-btn" th:classappend="${med.favorite} ? 'active'"
+               th:href="@{/media/toggle-favorite/{id}(id=${med.id},from='series')}"
+               th:title="${med.favorite} ? 'Favoriden Çıkar' : 'Favoriye Ekle'">
+              <i class="bi bi-heart-fill"></i>
+            </a>
+            <a class="edit-btn" th:href="@{/media/edit/{id}(id=${med.id})}" title="Düzenle">
+              <i class="bi bi-pencil-square"></i>
+            </a>
+            <a class="del-btn" th:href="@{/media/delete/{id}(id=${med.id},from='series')}"
+               onclick="return confirm('Silinecek. Emin misiniz?');" title="Sil">
+              <i class="bi bi-trash"></i>
+            </a>
+          </div>
+        </div>
+
+      </div>
+      </th:block>
+    </div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<!-- DETAY MODAL -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content nf-modal">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalTitleEl"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-poster-bg" id="modalPosterBg">
+          <i class="bi" id="modalCatIcon"></i>
+          <img id="modalPosterImg" alt="" style="display:none;" onerror="this.style.display='none'">
+        </div>
+        <p class="text-secondary mb-3" id="modalDesc"></p>
+        <div class="row g-2 text-center">
+          <div class="col-6"><div class="nf-card p-2">
+            <div style="font-size:.62rem;color:var(--nf-muted);text-transform:uppercase;">Platform</div>
+            <div class="fw-semibold small" id="modalPlatform"></div>
+          </div></div>
+          <div class="col-6"><div class="nf-card p-2">
+            <div style="font-size:.62rem;color:var(--nf-muted);text-transform:uppercase;">Puan</div>
+            <div class="fw-semibold small" id="modalRating"></div>
+          </div></div>
+          <div class="col-6"><div class="nf-card p-2">
+            <div style="font-size:.62rem;color:var(--nf-muted);text-transform:uppercase;">Kategori</div>
+            <div class="fw-semibold small" id="modalCategory"></div>
+          </div></div>
+          <div class="col-6"><div class="nf-card p-2">
+            <div style="font-size:.62rem;color:var(--nf-muted);text-transform:uppercase;">Durum</div>
+            <span class="badge" id="modalStatusBadge"></span>
+          </div></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Kapat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.getElementById('detailModal').addEventListener('show.bs.modal', function(e) {
+    const t = e.relatedTarget; if (!t) return;
+    document.getElementById('modalTitleEl').textContent  = t.dataset.title    || '';
+    document.getElementById('modalDesc').textContent     = t.dataset.desc     || '';
+    document.getElementById('modalPlatform').textContent = t.dataset.platform || '-';
+    document.getElementById('modalCategory').textContent = t.dataset.category || '-';
+    const r = t.dataset.rating;
+    document.getElementById('modalRating').innerHTML = (r && r !== '-')
+        ? '<span style="color:#f5c518">★</span> ' + r + '/10' : '-';
+    const sn = t.dataset.statusname || '';
+    const sb = document.getElementById('modalStatusBadge');
+    sb.textContent = t.dataset.status || '-';
+    sb.className = 'badge ' + (sn==='IZLENDI' ? 'bg-success' : sn==='IZLENIYOR' ? 'bg-warning text-dark' : 'bg-secondary');
+    document.getElementById('modalPosterBg').className = 'modal-poster-bg ' + (t.dataset.catclass||'cat-default');
+    document.getElementById('modalCatIcon').className  = 'bi ' + (t.dataset.caticon||'bi-film');
+    const pImg = document.getElementById('modalPosterImg');
+    if (t.dataset.poster) { pImg.src = t.dataset.poster; pImg.style.display = 'block'; }
+    else { pImg.style.display = 'none'; }
+});
+</script>
+</body>
+</html>
