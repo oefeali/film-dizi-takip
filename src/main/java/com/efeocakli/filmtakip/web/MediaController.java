@@ -1,14 +1,19 @@
-package com.efeocakli.filmtakip.controller;
+package com.efeocakli.filmtakip.web;
 
+import com.efeocakli.filmtakip.dto.DeletedMedia;
 import com.efeocakli.filmtakip.dto.LibraryFilter;
 import com.efeocakli.filmtakip.dto.LibrarySort;
+import com.efeocakli.filmtakip.dto.LibraryView;
 import com.efeocakli.filmtakip.dto.MediaForm;
 import com.efeocakli.filmtakip.entity.Media;
 import com.efeocakli.filmtakip.enums.MediaType;
 import com.efeocakli.filmtakip.enums.Platform;
 import com.efeocakli.filmtakip.enums.WatchStatus;
+import com.efeocakli.filmtakip.exception.BusinessRuleException;
+import com.efeocakli.filmtakip.exception.ResourceNotFoundException;
 import com.efeocakli.filmtakip.service.CategoryService;
 import com.efeocakli.filmtakip.service.MediaService;
+import com.efeocakli.filmtakip.config.SeansProperties;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,12 +30,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 
 /**
- * Yapım sayfaları: kütüphane (liste), yapım (detay), ekle/düzenle formu ve silme.
+ * Yapım sayfaları: kütüphane (liste), yapım (detay), ekle/düzenle formu, silme ve silmeyi geri alma.
  * <ul>
- *   <li>{@code GET /media}, {@code /media/films}, {@code /media/series} — süzgeçli kütüphane (son ikisi türü önceden seçer)</li>
+ *   <li>{@code GET /media}, {@code /media/films}, {@code /media/series} — süzgeçli, sayfalı kütüphane</li>
  *   <li>{@code GET /media/{id}} — detay sayfası</li>
  *   <li>{@code GET /media/new}, {@code /media/edit/{id}}, {@code POST /media/save} — form akışı (JavaScript olmadan da çalışır)</li>
- *   <li>{@code POST /media/{id}/delete} — silme (JavaScript açıkken "Geri al" ile ertelenmiş silme kullanılır)</li>
+ *   <li>{@code POST /media/{id}/delete}, {@code POST /media/{id}/undelete} — çöp kutusu</li>
  * </ul>
  * Değiştiren tüm işlemler POST'tur; GET ile veri değişmez.
  */
@@ -38,13 +43,18 @@ import java.time.LocalDate;
 @RequestMapping("/media")
 public class MediaController {
 
+    private static final int SIMILAR_LIMIT = 8;
+
     private final MediaService mediaService;
     private final CategoryService categoryService;
+    private final SeansProperties properties;
     private final Clock clock;
 
-    public MediaController(MediaService mediaService, CategoryService categoryService, Clock clock) {
+    public MediaController(MediaService mediaService, CategoryService categoryService,
+                           SeansProperties properties, Clock clock) {
         this.mediaService = mediaService;
         this.categoryService = categoryService;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -67,6 +77,7 @@ public class MediaController {
         return renderLibrary(filter, model);
     }
 
+    /** Geçersiz süzgeç değerleri ({@code ?status=FOO}) bağlama hatası olarak yok sayılır; sayfa yine açılır. */
     private String renderLibrary(LibraryFilter filter, Model model) {
         model.addAttribute("result", mediaService.search(filter));
         model.addAttribute("categories", categoryService.findAll());
@@ -74,6 +85,7 @@ public class MediaController {
         model.addAttribute("statuses", WatchStatus.values());
         model.addAttribute("types", MediaType.values());
         model.addAttribute("sorts", LibrarySort.values());
+        model.addAttribute("views", LibraryView.values());
         return "library";
     }
 
@@ -83,7 +95,8 @@ public class MediaController {
     public String detail(@PathVariable Long id, Model model) {
         Media media = mediaService.get(id);
         model.addAttribute("media", media);
-        model.addAttribute("similar", mediaService.similarTo(media, 6));
+        model.addAttribute("episodes", media.getEpisodeMap());
+        model.addAttribute("similar", mediaService.similarTo(media, SIMILAR_LIMIT));
         model.addAttribute("statuses", WatchStatus.values());
         model.addAttribute("today", LocalDate.now(clock));
         return "detail";
@@ -92,11 +105,10 @@ public class MediaController {
     // ───────────────────────── Form ─────────────────────────
 
     @GetMapping("/new")
-    public String createForm(@RequestParam(value = "type", required = false) String type, Model model) {
+    public String createForm(@RequestParam(value = "type", required = false) MediaType type, Model model) {
         MediaForm form = new MediaForm();
-        MediaType preset = MediaType.parse(type);   // geçersiz değer sessizce yok sayılır
-        if (preset != null) {
-            form.setType(preset);
+        if (type != null) {
+            form.setType(type);
         }
         model.addAttribute("form", form);
         addFormAttributes(model);
@@ -111,13 +123,24 @@ public class MediaController {
     }
 
     @PostMapping("/save")
-    public String save(@Valid @ModelAttribute("form") MediaForm form, BindingResult result, Model model) {
-        if (result.hasErrors()) {
-            addFormAttributes(model);
-            return "media-form";
+    public String save(@Valid @ModelAttribute("form") MediaForm form, BindingResult result, Model model,
+                       RedirectAttributes redirect) {
+        if (!result.hasErrors()) {
+            try {
+                Media saved = mediaService.save(form);
+                redirect.addFlashAttribute("notice", form.isNew()
+                        ? "“" + saved.getTitle() + "” kütüphaneye eklendi."
+                        : "Değişiklikler kaydedildi.");
+                return "redirect:/media/" + saved.getId();
+            } catch (ResourceNotFoundException ex) {
+                // Tür bu arada başka bir sekmede silinmiş olabilir: girilenler kaybolmasın.
+                result.rejectValue("categoryId", "notFound", "Seçtiğin tür artık yok. Başka bir tür seç.");
+            } catch (BusinessRuleException ex) {
+                result.reject("stale", ex.getMessage());
+            }
         }
-        Media saved = mediaService.save(form);
-        return "redirect:/media/" + saved.getId();
+        addFormAttributes(model);
+        return "media-form";
     }
 
     private void addFormAttributes(Model model) {
@@ -126,15 +149,24 @@ public class MediaController {
         model.addAttribute("platforms", Platform.values());
         model.addAttribute("statuses", WatchStatus.values());
         model.addAttribute("today", LocalDate.now(clock));
+        model.addAttribute("catalogEnabled", properties.catalog().enabled());
     }
 
     // ───────────────────────── Silme ─────────────────────────
 
+    /** Çöp kutusuna taşır; kütüphanede "Geri al" düğmesiyle (JavaScript olmadan da) geri getirilebilir. */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
-        Media media = mediaService.get(id);
-        mediaService.delete(id);
-        redirect.addFlashAttribute("notice", "“" + media.getTitle() + "” kütüphaneden silindi.");
+        DeletedMedia deleted = mediaService.delete(id);
+        redirect.addFlashAttribute("notice", "“" + deleted.title() + "” silindi.");
+        redirect.addFlashAttribute("undoMediaId", deleted.id());
         return "redirect:/media";
+    }
+
+    @PostMapping("/{id}/undelete")
+    public String undelete(@PathVariable Long id, RedirectAttributes redirect) {
+        Media media = mediaService.undelete(id);
+        redirect.addFlashAttribute("notice", "“" + media.getTitle() + "” geri getirildi.");
+        return "redirect:/media/" + media.getId();
     }
 }

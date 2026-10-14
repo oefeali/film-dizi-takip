@@ -3,11 +3,11 @@ package com.efeocakli.filmtakip.dto;
 /** Kütüphane sıralama seçenekleri. Etiketler arayüzdeki "Sırala" menüsünde görünür. */
 public enum LibrarySort {
 
-    YENI("Eklenme: yeni → eski"),
-    ISIM("Ad: A → Z"),
-    PUAN("Puan: yüksek → düşük"),
-    YIL("Yıl: yeni → eski"),
-    IZLEME("İzleme tarihi: yeni → eski");
+    YENI("Yeni eklenen"),
+    ISIM("Ada göre"),
+    PUAN("Puana göre"),
+    YIL("Çıkış yılına göre"),
+    IZLEME("İzleme tarihine göre");
 
     private final String label;
 

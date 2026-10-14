@@ -12,8 +12,7 @@ import jakarta.validation.constraints.Size;
 /**
  * Tür (kategori) varlığı. Örnek: Aksiyon, Bilim Kurgu, Drama.
  * Bir türün birden fazla yapımı olabilir; ilişki Media tarafındaki ManyToOne alanıyla kurulur.
- * Not: Önceki sürümdeki renk/ikon alanları yeni tasarımda (tek vurgu rengi) kullanılmadığı için kaldırıldı;
- * eski veritabanındaki sütunlar zararsızdır ve yok sayılır.
+ * İçinde yapım olan tür silinemez (bkz. {@code CategoryService#delete}).
  */
 @Entity
 @Table(name = "categories")
@@ -25,7 +24,7 @@ public class Category {
 
     @NotBlank(message = "Tür adı boş olamaz.")
     @Size(min = 2, max = 50, message = "Tür adı 2–50 karakter arasında olmalı.")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private String name;
 
     @Size(max = 500, message = "Açıklama en fazla 500 karakter olabilir.")
