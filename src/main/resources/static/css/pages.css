@@ -541,10 +541,12 @@ main {
   .detail__head {
     display: contents;
   }
-  .detail__head > .crumbs,
+  .detail__head > .crumbs {
+    grid-column: 2;
+  }
   .detail__title,
   .detail__facts {
-    grid-column: 2;
+    grid-column: 2 / -1;   /* menü sütununun altına da uzanır: uzun adlar sözcük ortasından bölünmez */
   }
   .detail__head > .crumbs {
     grid-row: 1;
