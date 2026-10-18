@@ -9,12 +9,14 @@ if ! command -v java >/dev/null 2>&1; then
   exit 1
 fi
 
-JAR="$(ls target/film-dizi-takip-*.jar 2>/dev/null | grep -v '\.original$' | head -n 1 || true)"
-if [ -z "$JAR" ]; then
+# pom.xml'deki surumun jar'i: target/ icinde eski surumler kalmis olabilir ve
+# tekrarlanabilir derleme jar tarihlerini sabitledigi icin "en yeni dosya" secilemez.
+VERSION="$(sed -n '/<artifactId>film-dizi-takip<\/artifactId>/{n;s:.*<version>\(.*\)</version>.*:\1:p;}' pom.xml)"
+JAR="target/film-dizi-takip-${VERSION}.jar"
+if [ ! -f "$JAR" ]; then
   echo "Uygulama dosyasi yok; derleniyor (./mvnw clean package -DskipTests)..."
   chmod +x ./mvnw
   ./mvnw -B -q clean package -DskipTests
-  JAR="$(ls target/film-dizi-takip-*.jar | grep -v '\.original$' | head -n 1)"
 fi
 
 PORT="${PORT:-8080}"

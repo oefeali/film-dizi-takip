@@ -25,3 +25,6 @@ services:
 
 volumes:
   seans-data:
+    # Sabit ad: Compose aksi halde klasör adını önek yapar (film-dizi-takip_seans-data) ve
+    # "docker run -v seans-data:/data" ile oluşturulmuş verileri görmez.
+    name: seans-data
