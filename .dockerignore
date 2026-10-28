@@ -10,3 +10,4 @@ docs/
 .playwright-cli/
 .taste-skill/
 *.log
+deploy/

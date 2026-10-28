@@ -147,6 +147,8 @@ docker compose up --build         # -> http://127.0.0.1:8080, data kept in the "
 
 Configuration, monitoring, backups, upgrading from 1.0.0 and troubleshooting: [docs/05-dagitim-ve-isletim.md](docs/05-dagitim-ve-isletim.md) *(Turkish)*.
 
+**Always-on server (free):** `deploy/yayinla.sh ubuntu@SERVER_IP -i key` sets it up on an Oracle Cloud Always Free VM — HTTPS and a password in front (Caddy), no sleeping, no cold starts. Steps: [docs/05 §6.1](docs/05-dagitim-ve-isletim.md) *(Turkish)*.
+
 ## API
 
 Interactive docs at **`/swagger-ui.html`**. Write endpoints accept `application/json` only.

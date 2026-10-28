@@ -38,3 +38,6 @@ _yedek/
 
 # Hallmark tasarım aracının çalışma kayıtları (kararların kendisi design.md içinde)
 .hallmark/
+
+# Sunucudaki parola özeti ve alan adı (deploy/kurulum.sh oluşturur)
+deploy/.env

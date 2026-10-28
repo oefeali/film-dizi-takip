@@ -92,6 +92,43 @@ Uygulamada kullanıcı girişi yoktur: adrese ulaşabilen herkes kütüphaneyi d
 - `SEANS_ADDRESS=0.0.0.0` ile başlatın, **yalnızca güvenilir bir yerel ağda**;
 - İnternete açmayın. Açılacaksa önüne kimlik doğrulama yapan bir ters vekil (reverse proxy) ve HTTPS koyun.
 
+### 6.1 İnternette sürekli açık sunucu: Oracle Cloud Always Free
+
+`deploy/` klasörü tam olarak bunu kurar: önde **Caddy** (Let's Encrypt ile HTTPS, site genelinde parola), arkada uygulama, verileri kalıcı
+bir Docker biriminde. Uyutma ve soğuk açılış yoktur. Herhangi bir Ubuntu sunucusunda çalışır; aşağıdaki adımlar Oracle içindir.
+
+**Neden Oracle?** Ücretsiz planı sürekli açık bir sanal makine verir: Ampere A1 (ARM), **2 OCPU ve 12 GB bellek** (Haziran 2026'dan beri;
+eski rehberlerdeki 4 OCPU / 24 GB artık geçerli değil). Render'ın ücretsiz planı ise 15 dakika boşta kalınca uygulamayı uyutur
+(ilk açılış ~1 dakika), 0,1 işlemci verir ve diski kalıcı değildir (yeniden başlatmada veriler sıfırlanır). Ölçüm: uygulama tek çekirdek ve
+384 MB'ta 6 sn'de açılıyor, sayfalar ısınınca 15–90 ms'de geliyor; yavaşlık uygulamadan değil, sunucudan kaynaklanıyordu.
+
+1. **Hesap:** <https://signup.cloud.oracle.com> adresinden ücretsiz hesap açın (kart yalnızca doğrulama içindir). **Ana bölge** olarak
+   Türkiye'ye yakın bir bölge seçin (ör. *Germany Central (Frankfurt)*); ücretsiz makineler yalnızca ana bölgede açılabilir ve bölge sonradan değişmez.
+2. **Makine:** *Compute → Instances → Create instance*: imaj **Canonical Ubuntu 24.04**, şekil **VM.Standard.A1.Flex**, 2 OCPU, 12 GB.
+   *Add SSH keys → Generate a key pair* ile **özel anahtarı indirin** (ör. `ssh-key.key`). "Out of capacity" hatası alırsanız birkaç
+   saat sonra tekrar deneyin ya da başka bir *availability domain* seçin.
+3. **Portlar:** makinenin *Virtual cloud network → Security Lists → Default* listesine iki giriş kuralı ekleyin:
+   kaynak `0.0.0.0/0`, TCP, hedef port **80** ve **443**. (Sunucu içindeki güvenlik duvarını `kurulum.sh` açar.)
+4. **Yayınla:** kendi bilgisayarınızda, depo klasöründe (Windows'ta *Git Bash*):
+
+   ```bash
+   deploy/yayinla.sh ubuntu@SUNUCU_IP -i ~/Downloads/ssh-key.key
+   ```
+
+   İlk seferde alan adı (Enter = ücretsiz `IP.sslip.io` adresi), kullanıcı adı ve parola sorulur. Birkaç dakika sonra adres yazdırılır;
+   tarayıcı kullanıcı adı ve parolayı bir kez sorar. **Güncellemek için aynı komut** yeterlidir (son commit'i gönderir, yeniden derler).
+5. Yeni adres çalışınca Render panelinden eski servisi silin.
+
+**Bilinmesi gerekenler**
+
+- **Boşta makine geri alımı:** Oracle, 7 gün boyunca işlemci, ağ ve (A1'de) bellek kullanımı %20'nin altında kalan ücretsiz makineleri geri
+  alabileceğini belirtir; bu küçük uygulama o eşiğin altında kalır. Riski kaldırmanın resmi yolu hesabı *Pay As You Go*'ya yükseltmektir:
+  ücretsiz kota aynı kalır, aşılmadıkça ücret çıkmaz. Yükseltmeden önce faturalandırma sayfasından kotanızı kontrol edin.
+- **Yedek:** `ssh -i ssh-key.key ubuntu@SUNUCU_IP 'sudo docker run --rm -v seans-data:/d -v "$HOME":/y alpine tar -czf /y/seans-yedek.tgz -C /d .'`
+  ardından `scp` ile indirin. Uygulama çalışırken alınan kopya için §5'teki uyarı geçerlidir.
+- **Parolayı değiştirmek:** sunucuda `~/seans/deploy/.env` dosyasını silip yeniden yayınlayın.
+- Oracle'a erişilemezse aynı paket Google Cloud'un ücretsiz *e2-micro* makinesinde de çalışır (yalnızca ABD bölgeleri, 1 GB bellek, daha yavaş).
+
 ## 7. Yükseltme
 
 | Kaynak sürüm | Adım |

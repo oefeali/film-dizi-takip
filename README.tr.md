@@ -147,6 +147,8 @@ docker compose up --build         # -> http://127.0.0.1:8080, veriler "seans-dat
 
 Yapılandırma, izleme, yedekleme, 1.0.0'dan yükseltme ve sorun giderme: [docs/05-dagitim-ve-isletim.md](docs/05-dagitim-ve-isletim.md).
 
+**Sürekli açık sunucu (ücretsiz):** `deploy/yayinla.sh ubuntu@SUNUCU_IP -i anahtar` uygulamayı Oracle Cloud Always Free makinesine kurar: önde HTTPS ve parola (Caddy), uyutma ve soğuk açılış yok. Adımlar: [docs/05 §6.1](docs/05-dagitim-ve-isletim.md).
+
 ## API
 
 Etkileşimli belge: **`/swagger-ui.html`**. Değiştirici uçlar yalnızca `application/json` kabul eder.

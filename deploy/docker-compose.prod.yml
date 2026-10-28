@@ -1,0 +1,34 @@
+# Sunucu kurulumu: Caddy (HTTPS, parola) + uygulama. Elle değil deploy/kurulum.sh ile başlatılır.
+services:
+  app:
+    build: ..
+    image: seans:latest
+    restart: always
+    environment:
+      # Caddy'nin X-Forwarded-Proto başlığına güven: uygulama isteğin https olduğunu bilir (Origin denetimi, güvenli çerez)
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+    volumes:
+      - seans-data:/data
+
+  caddy:
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SEANS_DOMAIN: ${SEANS_DOMAIN:?deploy/.env dosyasında SEANS_DOMAIN yok}
+      SEANS_USER: ${SEANS_USER:?deploy/.env dosyasında SEANS_USER yok}
+      SEANS_PASSWORD_HASH: ${SEANS_PASSWORD_HASH:?deploy/.env dosyasında SEANS_PASSWORD_HASH yok}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - app
+
+volumes:
+  seans-data:
+    name: seans-data
+  caddy-data:

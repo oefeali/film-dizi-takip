@@ -1,0 +1,9 @@
+# Sunucunun önündeki HTTPS + parola katmanı. Uygulamada kullanıcı girişi olmadığı için site parolasız açılmaz.
+# Sertifika Let's Encrypt'ten kendiliğinden alınır ve yenilenir; değerler deploy/.env dosyasından gelir.
+{$SEANS_DOMAIN} {
+	basic_auth {
+		{$SEANS_USER} {$SEANS_PASSWORD_HASH}
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8080
+}
