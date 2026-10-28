@@ -87,8 +87,8 @@ jobs:
         run: docker compose config --quiet
       - name: Sunucu yapılandırmasını doğrula (deploy/)
         run: |
-          # kurulum.sh'teki gibi: parola stdin'den özetlenir
-          hash="$(printf 'ci-deneme-parolasi' | docker run -i --rm caddy:2 caddy hash-password)"
+          # kurulum.sh'teki gibi özetlenir
+          hash="$(docker run --rm caddy:2 caddy hash-password --plaintext 'ci-deneme-parolasi')"
           export SEANS_DOMAIN=ornek.sslip.io SEANS_USER=seans SEANS_PASSWORD_HASH="$hash"
           docker compose -f deploy/docker-compose.prod.yml config --quiet
           docker run --rm -e SEANS_DOMAIN -e SEANS_USER -e SEANS_PASSWORD_HASH \

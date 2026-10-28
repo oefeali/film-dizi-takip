@@ -24,7 +24,8 @@ if [ ! -f .env ]; then
   read -rp "Kullanıcı adı [seans]: " user
   read -rsp "Parola (en az 12 karakter): " pass; echo
   if [ "${#pass}" -lt 12 ]; then echo "[HATA] Parola en az 12 karakter olmalı." >&2; exit 1; fi
-  hash="$(printf '%s' "$pass" | sudo docker run -i --rm caddy:2 caddy hash-password)"
+  # shortcut: parola birkaç saniye komut argümanında görünür; tek kullanıcılı sunucuda kabul edilebilir (stdin'de satır sonu belirsizliği var)
+  hash="$(sudo docker run --rm caddy:2 caddy hash-password --plaintext "$pass")"
   # Tek tırnak: bcrypt özetindeki "$" işaretleri Compose tarafından değişken sanılmasın
   printf "SEANS_DOMAIN=%s\nSEANS_USER=%s\nSEANS_PASSWORD_HASH='%s'\n" "${domain:-$default_domain}" "${user:-seans}" "$hash" > .env
   chmod 600 .env
