@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.2</version>
         <relativePath/>
     </parent>
 
@@ -23,8 +23,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <springdoc.version>3.1.1</springdoc.version>
-        <jacoco.version>0.8.15</jacoco.version>
+        <springdoc.version>3.2.0</springdoc.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <!-- Kalite kapısı: servis + denetleyici katmanında asgari satır kapsamı -->
         <jacoco.minimum.line.coverage>0.80</jacoco.minimum.line.coverage>
     </properties>
